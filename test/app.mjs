@@ -8,9 +8,11 @@ import { chromium } from 'playwright'
 
 const exe = fileURLToPath(new URL('../app/bin/Release/net10.0-windows/GavetaCam.exe', import.meta.url))
 const phone = process.argv[2] === 'celular'
-const app = spawn(exe, phone ? [] : ['--teste'], {
-  env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9339' },
-})
+const start = () =>
+  spawn(exe, phone ? [] : ['--teste'], {
+    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9339' },
+  })
+let app = start()
 // NAVEGADOR=caminho/do/opera.exe troca só o "Meet" (o celular falso continua no Chrome)
 const launch = (...args) => chromium.launch({ channel: process.env.BROWSER || 'chrome', args })
 const launchMeet = (...args) => (process.env.NAVEGADOR ? chromium.launch({ executablePath: process.env.NAVEGADOR, headless: false, args }) : launch(...args))
@@ -61,15 +63,26 @@ try {
     await shot(page, 'teste')
     console.log('ok - "Gaveta Cam" aparece no navegador, com cor e orientação certas')
   } else {
-    let webview
-    for (let i = 0; !webview; i++) {
-      webview = await chromium.connectOverCDP('http://127.0.0.1:9339').catch(async (e) => {
-        if (i > 20) throw e
-        await wait(500)
-      })
+    const openApp = async () => {
+      for (let n = 0; ; n++) {
+        try {
+          const webview = await chromium.connectOverCDP('http://127.0.0.1:9339')
+          const page = webview.contexts()[0].pages()[0]
+          return [page, await page.locator('#cam').getAttribute('href', { timeout: 30000 })]
+        } catch (e) {
+          if (n > 20) throw e
+          await wait(500)
+        }
+      }
     }
-    const pc = webview.contexts()[0].pages()[0]
-    const camUrl = await pc.locator('#cam').getAttribute('href', { timeout: 30000 })
+    const [, first] = await openApp()
+    await wait(2000) // tempo do WebView2 gravar o link em disco
+    app.kill()
+    await wait(2000)
+    app = start()
+    const [pc, camUrl] = await openApp()
+    assert.equal(camUrl, first, 'reabrir mantém o link')
+    console.log('ok - reabrir o app mantém o mesmo link')
 
     const fake = await launch('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream')
     browsers.push(fake)
