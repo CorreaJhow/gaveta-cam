@@ -1,77 +1,93 @@
-# gaveta-cam
+<p align="center"><img src="docs/hero.svg" width="100%" alt="gaveta-cam: um celular na gaveta mandando vídeo para o computador"></p>
 
-[English](README.md) | **Português**
+<p align="center"><a href="README.md">English</a> · <b>Português</b></p>
 
-Transforme o celular parado na gaveta em webcam do PC. Abra a página, escaneie o QR code e pronto. Sem app, sem conta, sem banco, sem backend próprio.
+# Não tem webcam? Use o celular que está parado na gaveta.
 
-No ar: https://gaveta-cam.vercel.app
+**gaveta-cam** transforma um celular sobrando em câmera do PC, direto no navegador. Sem instalar app no celular, sem conta.
 
-## Funcionalidades
+**Experimente: https://gaveta-cam.vercel.app**
 
-- Escaneie o QR code no PC e a câmera do celular aparece (iPhone/Safari ou Android/Chrome)
-- Alterna entre câmera frontal e traseira
-- Gira (de 90 em 90°) e espelha, pelo PC ou pelo celular; vale também no OBS e persiste ao recarregar
-- Mantém a tela do celular acesa (Wake Lock), com aviso quando não há suporte
-- Link limpo, só com o vídeo, para Browser Source no OBS (e dali a câmera virtual)
-- Reconecta sozinho depois de quedas e recarregamentos
-- Gera um link novo para invalidar o anterior
+<p align="center">
+  <img src="docs/pc-pt.png" width="68%" alt="Página do PC mostrando o vídeo do celular, com botões de girar, espelhar e gerar novo link">
+  <img src="docs/phone-pt.png" width="25%" alt="Página do celular transmitindo, com botões de girar, espelhar e trocar câmera">
+</p>
+<p align="center"><sub>Prints reais, feitos com a câmera de teste (falsa) do Chrome.</sub></p>
 
-Só vídeo, sem áudio.
+## Como usar
 
-## Como rodar
+1. No PC, abra https://gaveta-cam.vercel.app.
+2. Escaneie o QR code com o celular e toque em **Ligar câmera**.
+3. O vídeo aparece no PC. Deixe a tela do celular ligada, de preferência deitado.
 
-Precisa de Node 22.12+ e dos dois aparelhos na mesma rede.
+### Como webcam no Meet, Zoom etc. (precisa do OBS)
 
-```bash
-npm install
-npm run dev
+1. No [OBS Studio](https://obsproject.com): *Fontes* → *+* → *Navegador*, cole o **link do OBS** da página do PC, 1280 × 720.
+2. *Iniciar Câmera Virtual*.
+3. Escolha **OBS Virtual Camera** no app da chamada. Se disser que a câmera está em uso ou ela não aparecer, feche o navegador por completo e abra de novo.
+
+## O que faz
+
+- Câmera frontal ou traseira, giro de 90 em 90°, espelhamento. Girar e espelhar valem também no link do OBS e persistem ao recarregar.
+- Reconecta sozinho depois de quedas e recarregamentos.
+- Mantém a tela do celular acesa onde o navegador suporta Wake Lock, e avisa onde não suporta.
+- Esconde o QR code e os links quando o vídeo chega, para não vazarem ao compartilhar a tela.
+- **Gerar novo link** invalida o anterior.
+- Interface em português e inglês.
+
+## Como funciona
+
+```
+celular (dono do ID aleatório) ──vídeo WebRTC──▶ página do PC
+          │                    └──vídeo WebRTC──▶ fonte Navegador do OBS
+          └── só o pareamento: broker público do PeerJS
 ```
 
-1. No PC abra `https://localhost:5183` e aceite o aviso do certificado autoassinado.
-2. Escaneie o QR code com o celular e toque em **Ligar câmera** (recarregar a aba reconecta sozinho). Aceite o aviso lá também (Safari: *Mostrar Detalhes* → *visitar este site*; Chrome: *Avançado* → *Ir para*) e libere a câmera.
-3. Deixe a página do celular aberta, com a tela acesa, de preferência deitado.
-
-Abra sempre o mesmo endereço no PC: o ID de pareamento é guardado por origem.
-
-### OBS
-
-1. Copie o link do OBS que aparece na página do PC.
-2. OBS → *Fontes* → *+* → *Navegador*, cole o link, largura 1280 e altura 720.
-
-Atalho: arraste o link "arraste este link" da página do PC para a janela do OBS e confirme; a fonte Navegador já é criada em 1280x720.
-
-3. *Iniciar Câmera Virtual* e escolha "OBS Virtual Camera" no Zoom, Meet etc.
-
-Na versão publicada (HTTPS) é só abrir o site e escanear: sem aviso de certificado, e o link do OBS usa o mesmo endereço.
-
-Em desenvolvimento o link é `http://127.0.0.1:5184/...`, porque o navegador do OBS recusa certificado autoassinado. Só funciona com o OBS no mesmo PC e com o `npm run dev` rodando.
-
-### Problemas comuns
-
-- **O celular não abre a página:** libere o Node.js no firewall e confira se o roteador não isola os aparelhos do Wi-Fi (comum em rede de visitante).
-- **QR code com IP errado** (VPN, placa virtual): defina `LAN_IP=192.168.x.x` antes do `npm run dev`.
+É um site estático, sem backend próprio. Cada visor recebe a própria chamada de vídeo, então cada visor a mais pesa no upload do celular.
 
 ## Privacidade e segurança
 
-- **Quem tiver o link (QR, link da câmera ou do OBS) vê a sua câmera** enquanto a página do celular estiver aberta, e também pode girar, espelhar e revogar. Não há senha. Não compartilhe nem mostre na live; a página do PC esconde o QR e os links quando o vídeo chega.
-- **Nunca toque em "Ligar câmera" num link que outra pessoa mandou.** A câmera só liga depois desse toque; a aprovação vale para aquela aba do navegador (recarregar reconecta, abrir o link de novo pede o toque outra vez).
-- O ID de pareamento tem 128 bits aleatórios, fica no `localStorage` do navegador do PC e vai no fragmento da URL (`#`), que não é enviado ao servidor do site. **Gerar novo link** na página do PC troca o ID: escaneie o QR novo e cole o novo link no OBS. O celular conectado é avisado para desligar o antigo. Se ele não estava conectado na hora, feche a página antiga nele.
-- **A sinalização passa pelo broker público do [PeerJS](https://peerjs.com)**, um terceiro. Ele enxerga o ID de pareamento, os IPs e os metadados da conexão. Quem o opera poderia, em tese, usar o ID para se conectar à sua câmera.
+- **Quem tiver o link (QR, link da câmera ou do OBS) vê a sua câmera** enquanto a página do celular estiver aberta, e também pode girar, espelhar e revogar. Não há senha.
+- **Nunca toque em "Ligar câmera" num link que outra pessoa mandou.** A câmera só liga depois desse toque; recarregar a aba reconecta, abrir o link de novo pede o toque outra vez.
+- O ID de pareamento tem 128 bits aleatórios, fica no navegador do PC e vai no fragmento da URL (`#`), que não é enviado ao servidor do site.
+- **O pareamento passa pelo broker público do [PeerJS](https://peerjs.com)**, um terceiro. Ele vê o ID, os IPs e os metadados da conexão. Quem o opera poderia, em tese, usar o ID para se conectar à sua câmera.
 - **O outro lado vê o seu endereço IP**, como é comum no WebRTC.
-- O vídeo vai criptografado (DTLS-SRTP). O PeerJS 1.5 já vem com o STUN do Google e relays TURN do próprio PeerJS configurados; um vídeo retransmitido continuaria cifrado. Os nomes dos servidores TURN não resolviam em 08/12/2026, então na prática só conexões diretas funcionaram: em redes diferentes ou restritas pode não conectar.
-- A versão publicada envia Content-Security-Policy e outros cabeçalhos de segurança (`vercel.json`). Precisa de internet, mesmo em rede local.
+- O vídeo vai criptografado (DTLS-SRTP) e o site não grava nada. A hospedagem (Vercel) registra acessos como qualquer site.
+- Ao trocar o link, o celular conectado é avisado para desligar o antigo. Se ele não estava conectado na hora, feche a página antiga nele.
+
+## Limitações
+
+- Só vídeo, sem áudio. Precisa de internet, mesmo na mesma rede.
+- Use os dois aparelhos na mesma rede. O PeerJS 1.5 já vem com o STUN do Google e relays TURN do PeerJS configurados (um vídeo retransmitido continuaria cifrado), mas os nomes dos servidores TURN não resolviam em 08/12/2026, então em redes diferentes ou restritas pode não conectar.
+- A página do celular precisa ficar aberta, em primeiro plano e com a tela ligada.
+- Para usar como webcam do sistema, por enquanto precisa do OBS.
+
+**O que foi testado:** o teste automático de ponta a ponta roda no Chrome de desktop com câmera falsa (pareamento, os dois visores, reconexão, girar/espelhar, troca de link, cabeçalhos de segurança). Ele não cobre celular de verdade: iPhone/Safari, modelos Android, a troca real frontal/traseira e o Wake Lock ainda não foram verificados. Relatos nas issues são bem-vindos.
 
 ## Desenvolvimento
 
+Precisa de Node 22.12+.
+
 ```bash
-npm run build   # site estático em dist/, serve em qualquer hospedagem estática com HTTPS
-npm test        # ponta a ponta com câmera falsa; precisa de internet e Chrome (ou BROWSER=msedge)
-                # SITE=https://seu-deploy npm test roda contra o site publicado
+npm install
+npm run dev     # HTTPS na rede local, https://localhost:5183
+npm run build   # site estático em dist/
+npm test        # ponta a ponta; precisa de internet e Chrome (ou BROWSER=msedge)
 ```
 
-Stack: Vite, Tailwind CSS, PeerJS, qrcode-generator. O celular é o dono do ID de pareamento; cada visor (PC, OBS) conecta nele e recebe a própria chamada de vídeo, então cada visor a mais pesa no upload do celular.
+`SITE=https://seu-deploy npm test` roda o teste contra um site publicado.
 
-A interface está em português e inglês (segue o navegador, com troca na página).
+Teste local com celular: os dois na mesma rede, aceite o aviso do certificado autoassinado em cada aparelho. Em desenvolvimento o link do OBS é `http://127.0.0.1:5184/...` (só no mesmo PC), porque o navegador do OBS recusa certificado autoassinado. Se o QR code sair com o IP errado, defina `LAN_IP=192.168.x.x`. Se o celular não abrir a página, libere o Node.js no firewall.
+
+```
+src/          site: página do PC, do celular, visor, textos
+test/         teste de ponta a ponta
+specs/        escopo e critérios de aceite
+docs/         imagens do README
+vercel.json   cabeçalhos de segurança
+```
+
+Stack: Vite, Tailwind CSS, PeerJS, qrcode-generator.
 
 ## Licença
 
