@@ -28,7 +28,7 @@ npm run dev
 ```
 
 1. No PC abra `https://localhost:5183` e aceite o aviso do certificado autoassinado.
-2. Escaneie o QR code com o celular e toque em **Ligar câmera** (pedido uma vez por link; ao recarregar, reconecta sozinho). Aceite o aviso lá também (Safari: *Mostrar Detalhes* → *visitar este site*; Chrome: *Avançado* → *Ir para*) e libere a câmera.
+2. Escaneie o QR code com o celular e toque em **Ligar câmera** (recarregar a aba reconecta sozinho). Aceite o aviso lá também (Safari: *Mostrar Detalhes* → *visitar este site*; Chrome: *Avançado* → *Ir para*) e libere a câmera.
 3. Deixe a página do celular aberta, com a tela acesa, de preferência deitado.
 
 Abra sempre o mesmo endereço no PC: o ID de pareamento é guardado por origem.
@@ -53,11 +53,13 @@ Em desenvolvimento o link é `http://127.0.0.1:5184/...`, porque o navegador do 
 
 ## Privacidade e segurança
 
-- **Quem tiver o link (QR, link da câmera ou do OBS) vê a sua câmera** enquanto a página do celular estiver aberta. Não há senha. Um link nunca liga a câmera sozinho na primeira vez: o celular pede um toque, então só toque se o QR veio do seu próprio PC. Não compartilhe nem mostre na live.
-- O ID de pareamento tem 128 bits aleatórios, fica no `localStorage` do navegador do PC e vai no fragmento da URL (`#`), que não é enviado ao servidor do site. **Gerar novo link** na página do PC troca o ID: escaneie o QR novo e cole o novo link no OBS. O celular conectado é avisado para desligar o antigo. Se ele não estava conectado na hora, feche a página antiga nele, porque reabri-la voltaria a transmitir no link antigo.
-- **A sinalização passa pelo broker público do [PeerJS](https://peerjs.com)**, um terceiro. Ele enxerga o ID de pareamento, os IPs e os metadados da conexão. Quem opera o broker poderia, em tese, usar o ID para conectar.
-- O vídeo vai por WebRTC, criptografado (DTLS-SRTP), direto entre os aparelhos quando dá. A configuração padrão do PeerJS também usa o servidor STUN do Google e os relays TURN do PeerJS; se a conexão direta falhar, o vídeo criptografado pode passar por eles.
-- Precisa de internet, mesmo em rede local.
+- **Quem tiver o link (QR, link da câmera ou do OBS) vê a sua câmera** enquanto a página do celular estiver aberta, e também pode girar, espelhar e revogar. Não há senha. Não compartilhe nem mostre na live; a página do PC esconde o QR e os links quando o vídeo chega.
+- **Nunca toque em "Ligar câmera" num link que outra pessoa mandou.** A câmera só liga depois desse toque; a aprovação vale para aquela aba do navegador (recarregar reconecta, abrir o link de novo pede o toque outra vez).
+- O ID de pareamento tem 128 bits aleatórios, fica no `localStorage` do navegador do PC e vai no fragmento da URL (`#`), que não é enviado ao servidor do site. **Gerar novo link** na página do PC troca o ID: escaneie o QR novo e cole o novo link no OBS. O celular conectado é avisado para desligar o antigo. Se ele não estava conectado na hora, feche a página antiga nele.
+- **A sinalização passa pelo broker público do [PeerJS](https://peerjs.com)**, um terceiro. Ele enxerga o ID de pareamento, os IPs e os metadados da conexão. Quem o opera poderia, em tese, usar o ID para se conectar à sua câmera.
+- **O outro lado vê o seu endereço IP**, como é comum no WebRTC.
+- O vídeo vai criptografado (DTLS-SRTP). O PeerJS 1.5 já vem com o STUN do Google e relays TURN do próprio PeerJS configurados; um vídeo retransmitido continuaria cifrado. Os nomes dos servidores TURN não resolviam em 08/12/2026, então na prática só conexões diretas funcionaram: em redes diferentes ou restritas pode não conectar.
+- A versão publicada envia Content-Security-Policy e outros cabeçalhos de segurança (`vercel.json`). Precisa de internet, mesmo em rede local.
 
 ## Desenvolvimento
 
@@ -69,7 +71,7 @@ npm test        # ponta a ponta com câmera falsa; precisa de internet e Chrome 
 
 Stack: Vite, Tailwind CSS, PeerJS, qrcode-generator. O celular é o dono do ID de pareamento; cada visor (PC, OBS) conecta nele e recebe a própria chamada de vídeo, então cada visor a mais pesa no upload do celular.
 
-A interface está em português por enquanto.
+A interface está em português e inglês (segue o navegador, com troca na página).
 
 ## Licença
 

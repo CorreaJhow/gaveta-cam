@@ -16,8 +16,9 @@ const obsBrowser = await launch()
 const errors = []
 
 async function open(browser, url, options) {
-  const page = await (await browser.newContext(options)).newPage()
+  const page = await (await browser.newContext({ locale: 'pt-BR', ...options })).newPage()
   page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => m.text().includes('Content Security Policy') && errors.push(m.text()))
   if (url) await page.goto(url)
   return page
 }
@@ -53,6 +54,20 @@ try {
   await cam.locator('#start').click()
   await playing(pc, 'PC recebe o vídeo')
   await playing(obs, 'OBS recebe o vídeo')
+  await pc.locator('#qr').waitFor({ state: 'hidden' })
+  assert.equal(await pc.locator('input').isVisible(), false, 'link do OBS escondido')
+  await pc.locator('#secrets').click()
+  await new Promise((r) => setTimeout(r, 2500))
+  assert.equal(await pc.locator('#qr').isVisible(), true, '"mostrar" não é desfeito sozinho')
+  await pc.locator('#secrets').click()
+  console.log('ok - QR e links somem com o vídeo e voltam no botão')
+
+  const again = await cam.context().newPage() // mesmo navegador, link aberto de novo
+  await again.goto(camUrl)
+  await again.locator('#start').waitFor()
+  assert.equal(await again.evaluate(() => document.querySelector('video').srcObject), null)
+  await again.close()
+  console.log('ok - abrir o link de novo pede o toque')
   await obs.waitForFunction(() => document.querySelector('[role=status]').textContent === '')
 
   await cam.locator('#flip').click()
@@ -79,6 +94,7 @@ try {
 
   await pc.reload()
   await playing(pc, 'volta após recarregar o PC')
+  assert.equal(await pc.locator('#qr').isVisible(), false, 'reload não reexibe o QR')
   assert.equal(await pc.locator('input').inputValue(), obsUrl, 'ID estável')
 
   pc.on('dialog', (d) => {
@@ -109,6 +125,21 @@ try {
   await denied.goto(`${site ?? 'https://localhost:5283/'}#cam=abc`)
   await denied.getByText('Link inválido').waitFor()
   console.log('ok - link inválido aparece na tela')
+
+  const english = await open(obsBrowser, site ?? 'https://localhost:5283/', { ...tls, locale: 'en-US' })
+  await english.getByText('How to pair').waitFor()
+  await english.locator('#lang').click()
+  await english.getByText('Como parear').waitFor()
+  console.log('ok - instruções em inglês e português')
+
+  if (site) {
+    const headers = (await fetch(site)).headers
+    assert.match(headers.get('content-security-policy'), /frame-ancestors 'none'/)
+    assert.equal(headers.get('x-content-type-options'), 'nosniff')
+    assert.equal(headers.get('referrer-policy'), 'no-referrer')
+    assert.equal(headers.get('permissions-policy'), 'camera=(self), microphone=()')
+    console.log('ok - cabeçalhos de segurança')
+  }
 
   assert.deepEqual(errors, [])
   console.log('TUDO OK')

@@ -1,45 +1,51 @@
 import { Peer } from 'peerjs'
 import { peerError } from './errors.js'
+import { otherLanguage, switchLanguage, t } from './i18n.js'
 import { VIEW_BOX, VIEW_VIDEO, applyView, parseView } from './view.js'
 
 function cameraError(err) {
-  if (err.name === 'NotAllowedError') return 'Permissão da câmera negada. Libere nas configurações do navegador para este site e toque em "Tentar de novo".'
-  if (err.name === 'NotFoundError') return 'Nenhuma câmera encontrada.'
-  if (err.name === 'NotReadableError') return 'A câmera está ocupada por outro app. Feche-o e tente de novo.'
-  return `Não consegui abrir a câmera (${err.name}).`
+  if (err.name === 'NotAllowedError') return t('Permissão da câmera negada. Libere nas configurações do navegador para este site e toque em "Tentar de novo".', 'Camera permission denied. Allow it in the browser settings for this site and tap "Try again".')
+  if (err.name === 'NotFoundError') return t('Nenhuma câmera encontrada.', 'No camera found.')
+  if (err.name === 'NotReadableError') return t('A câmera está ocupada por outro app. Feche-o e tente de novo.', 'The camera is in use by another app. Close it and try again.')
+  return t(`Não consegui abrir a câmera (${err.name}).`, `Could not open the camera (${err.name}).`)
 }
 
 // O celular é o dono do ID: cada visor (PC, OBS) conecta nele e recebe uma chamada
 export function phone(app, id) {
   app.innerHTML = `
     <main class="flex h-dvh flex-col gap-2 p-3">
-      <p role="status" class="text-center">Abrindo a câmera…</p>
+      <p role="status" class="text-center">${t(t('Abrindo a câmera…', 'Opening the camera…'), 'Opening the camera…')}</p>
       <p role="alert" class="rounded bg-red-900 p-2 text-sm empty:hidden"></p>
       <p id="wake" class="rounded bg-amber-900 p-2 text-sm empty:hidden"></p>
       <div class="${VIEW_BOX} min-h-0 flex-1"><video class="${VIEW_VIDEO}" autoplay muted playsinline></video></div>
       <div class="flex gap-2">
-        <button id="rotate" class="flex-1 rounded border border-neutral-500 p-3 text-lg">Girar 90°</button>
-        <button id="mirror" class="flex-1 rounded border border-neutral-500 p-3 text-lg aria-pressed:bg-neutral-600" aria-pressed="false">Espelhar</button>
+        <button id="rotate" class="flex-1 rounded border border-neutral-500 p-3 text-lg">${t('Girar 90°', 'Rotate 90°')}</button>
+        <button id="mirror" class="flex-1 rounded border border-neutral-500 p-3 text-lg aria-pressed:bg-neutral-600" aria-pressed="false">${t('Espelhar', 'Mirror')}</button>
       </div>
-      <button id="flip" class="rounded bg-neutral-100 p-4 text-lg text-black disabled:opacity-40" disabled>Trocar câmera (frente/trás)</button>
-      <button id="start" class="rounded bg-emerald-400 p-4 text-lg font-semibold text-black" hidden>Ligar câmera</button>
-      <button id="retry" class="rounded bg-neutral-100 p-4 text-lg text-black" hidden>Tentar de novo</button>
+      <button id="flip" class="rounded bg-neutral-100 p-4 text-lg text-black disabled:opacity-40" disabled>${t('Trocar câmera (frente/trás)', 'Switch camera (front/back)')}</button>
+      <button id="start" class="rounded bg-emerald-400 p-4 text-lg font-semibold text-black" hidden>${t('Ligar câmera', 'Start camera')}</button>
+      <button id="retry" class="rounded bg-neutral-100 p-4 text-lg text-black" hidden>${t('Tentar de novo', 'Try again')}</button>
+      <a id="lang" href="" class="self-center text-xs text-neutral-500 underline">${otherLanguage}</a>
     </main>`
   const $ = (s) => app.querySelector(s)
   const video = $('video')
   const status = (msg) => ($('[role=status]').textContent = msg)
   const alertBox = (msg) => ($('[role=alert]').textContent = msg)
+  $('#lang').onclick = (e) => {
+    e.preventDefault()
+    switchLanguage()
+  }
 
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
     status('')
-    alertBox('Sem HTTPS (ou navegador sem acesso à câmera). Abra o link https:// no Safari ou Chrome.')
+    alertBox(t('Sem HTTPS (ou navegador sem acesso à câmera). Abra o link https:// no Safari ou Chrome.', 'No HTTPS (or this browser cannot use the camera). Open the https:// link in Safari or Chrome.'))
     return
   }
 
   const revokedKey = `gaveta-cam-revogado-${id}`
   const showRevoked = () => {
     status('')
-    alertBox('Este link foi substituído. Escaneie o QR code novo no PC.')
+    alertBox(t('Este link foi substituído. Escaneie o QR code novo no PC.', 'This link was replaced. Scan the new QR code on the PC.'))
     video.srcObject = null
     app.querySelectorAll('button').forEach((b) => (b.hidden = true))
   }
@@ -68,8 +74,8 @@ export function phone(app, id) {
   $('#mirror').onclick = () => command('espelhar')
 
   const showViewers = () => {
-    if (!peer?.open) status('Conectando ao pareamento…')
-    else status(calls.size ? `Transmitindo (${calls.size})` : 'Câmera pronta. Esperando o PC…')
+    if (!peer?.open) status(t('Conectando ao pareamento…', 'Connecting to pairing…'))
+    else status(calls.size ? t(`Transmitindo (${calls.size})`, `Streaming (${calls.size})`) : t('Câmera pronta. Esperando o PC…', 'Camera ready. Waiting for the PC…'))
   }
 
   async function startCamera() {
@@ -147,12 +153,12 @@ export function phone(app, id) {
 
   async function keepAwake() {
     const warn = (msg) => ($('#wake').textContent = msg)
-    if (!navigator.wakeLock) return warn('Este navegador não mantém a tela acesa. Desative o bloqueio automático nos ajustes do celular.')
+    if (!navigator.wakeLock) return warn(t('Este navegador não mantém a tela acesa. Desative o bloqueio automático nos ajustes do celular.', 'This browser cannot keep the screen on. Turn off auto-lock in the phone settings.'))
     try {
       await navigator.wakeLock.request('screen')
       warn('')
     } catch {
-      warn('Não consegui manter a tela acesa (economia de bateria?). Desative o bloqueio automático.')
+      warn(t('Não consegui manter a tela acesa (economia de bateria?). Desative o bloqueio automático.', 'Could not keep the screen on (battery saver?). Turn off auto-lock.'))
     }
   }
 
@@ -175,14 +181,15 @@ export function phone(app, id) {
 
   keepAwake()
 
-  // Link inédito neste celular só transmite depois de um toque: um link #cam= mandado
-  // por outra pessoa não pode ligar a câmera sozinho. O mesmo link reconecta direto.
+  // A câmera só liga depois de um toque: um link #cam= mandado por outra pessoa não pode
+  // ligá-la sozinho. A aprovação vale só nesta aba (sessionStorage): reload reconecta,
+  // abrir o link de novo pede o toque outra vez.
   const approvedKey = `gaveta-cam-ok-${id}`
-  if (localStorage.getItem(approvedKey)) return startCamera()
-  status('Quem gerou este link vai ver a sua câmera. Só ligue se foi você que escaneou o QR no seu PC.')
+  if (sessionStorage.getItem(approvedKey)) return startCamera()
+  status(t('Quem gerou este link vai ver a sua câmera. Só ligue se foi você que escaneou o QR no seu PC.', 'Whoever created this link will see your camera. Only start it if you scanned the QR from your own PC.'))
   $('#start').hidden = false
   $('#start').onclick = () => {
-    localStorage.setItem(approvedKey, '1')
+    sessionStorage.setItem(approvedKey, '1')
     $('#start').hidden = true
     status('Abrindo a câmera…')
     startCamera()

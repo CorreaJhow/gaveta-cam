@@ -1,5 +1,6 @@
 import { Peer } from 'peerjs'
 import { peerError } from './errors.js'
+import { t } from './i18n.js'
 import { DEFAULT_VIEW, applyView, parseView } from './view.js'
 
 const STALL_MS = 8000
@@ -29,6 +30,8 @@ export function watch(id, video, onStatus) {
       conn.on('data', (msg) => msg?.view && applyView(video, parseView(msg.view)))
     })
     peer.on('call', (c) => {
+      // só o celular pareado pode mandar vídeo pra cá
+      if (c.peer !== id) return c.close()
       call = c
       answered = true
       c.on('stream', (stream) => {
@@ -52,14 +55,14 @@ export function watch(id, video, onStatus) {
       connect()
       onStatus(
         failures > 1
-          ? 'Pareamento falhou: o celular respondeu, mas o vídeo não chega. Confira se a tela dele está acesa e se está na mesma rede.'
-          : 'Esperando o celular. Abra a câmera pelo QR code.',
+          ? t('Pareamento falhou: o celular respondeu, mas o vídeo não chega. Confira se a tela dele está acesa e se está na mesma rede.', 'Pairing failed: the phone answered but no video arrives. Check that its screen is on and both are on the same network.')
+          : t('Esperando o celular. Abra a câmera pelo QR code.', 'Waiting for the phone. Open the camera with the QR code.'),
       )
     }
     setTimeout(check, 1000)
   }
 
-  onStatus('Conectando…')
+  onStatus(t('Conectando…', 'Connecting…'))
   connect()
   check()
 

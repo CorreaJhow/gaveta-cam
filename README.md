@@ -28,7 +28,7 @@ npm run dev
 ```
 
 1. On the PC open `https://localhost:5183` and accept the self-signed certificate warning.
-2. Scan the QR code with the phone and tap **Ligar câmera** (asked once per link; reloads reconnect on their own). Accept the warning there too (Safari: *Show Details* → *visit this website*; Chrome: *Advanced* → *Proceed*) and allow the camera.
+2. Scan the QR code with the phone and tap **Start camera** (reloading the tab reconnects on its own). Accept the warning there too (Safari: *Show Details* → *visit this website*; Chrome: *Advanced* → *Proceed*) and allow the camera.
 3. Keep the phone page open, screen on, preferably in landscape.
 
 Always open the same address on the PC: the pairing ID is stored per origin.
@@ -53,11 +53,13 @@ In development the link is `http://127.0.0.1:5184/...`, because the OBS browser 
 
 ## Privacy and security
 
-- **Anyone with the link (QR, camera link or OBS link) can watch your camera** while the phone page is open. There is no password. A link never turns the camera on by itself the first time: the phone asks for a tap, so only tap for a QR you scanned from your own PC. Do not share it or show it on stream.
-- The pairing ID is 128 random bits, kept in the PC browser's `localStorage` and passed in the URL fragment (`#`), which is not sent to the web server. **Generate new link** on the PC page replaces it: scan the new QR and paste the new link into OBS. The connected phone is told to turn off the old one. If it was not connected at that moment, close the old page on it, since reopening that page would broadcast on the old link again.
-- **Signaling goes through the public [PeerJS](https://peerjs.com) broker**, a third party. It sees the pairing ID, IP addresses and connection metadata. Whoever runs it could in theory use the ID to connect.
-- Video travels over WebRTC, encrypted (DTLS-SRTP), directly between devices when possible. PeerJS defaults also use Google's STUN server and PeerJS TURN relays; if a direct connection fails, the encrypted video may be relayed through them.
-- Internet access is required, even on a local network.
+- **Anyone with the link (QR, camera link or OBS link) can watch your camera** while the phone page is open, and can also rotate, mirror and revoke it. There is no password. Do not share it or show it on stream; the PC page hides the QR and links once video arrives.
+- **Never tap "Start camera" on a link someone else sent you.** The camera only starts after that tap; the approval lasts for that browser tab (reloads reconnect, opening the link again asks again).
+- The pairing ID is 128 random bits, kept in the PC browser's `localStorage` and passed in the URL fragment (`#`), which is not sent to the web server. **Generate new link** on the PC page replaces it: scan the new QR and paste the new link into OBS. The connected phone is told to turn off the old one. If it was not connected at that moment, close the old page on it.
+- **Signaling goes through the public [PeerJS](https://peerjs.com) broker**, a third party. It sees the pairing ID, IP addresses and connection metadata. Its operator could in theory use the ID to connect to your camera.
+- **The other end can see your IP address**, as usual with WebRTC.
+- Video is encrypted (DTLS-SRTP). PeerJS 1.5 ships with Google's STUN server and PeerJS TURN relays configured by default; a relayed stream would stay encrypted. The TURN hostnames did not resolve when checked on 2026-12-08, so in practice only direct connections worked: across different or restrictive networks it may not connect.
+- The hosted version sends a Content-Security-Policy and other security headers (`vercel.json`). Internet access is required, even on a local network.
 
 ## Development
 
@@ -69,7 +71,7 @@ npm test        # end-to-end with a fake camera; needs internet and Chrome (or B
 
 Stack: Vite, Tailwind CSS, PeerJS, qrcode-generator. The phone owns the pairing ID; every viewer (PC, OBS) connects to it and receives its own video call, so each viewer adds upload load on the phone.
 
-The interface is in Portuguese (pt-BR) for now.
+The interface is available in Portuguese and English (picked from the browser, switchable on the page).
 
 ## License
 
