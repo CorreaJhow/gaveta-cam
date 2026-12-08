@@ -1,0 +1,24 @@
+{
+  "name": "gaveta-cam",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node test/e2e.mjs"
+  },
+  "dependencies": {
+    "peerjs": "^1.5.5",
+    "qrcode-generator": "^2.0.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "playwright": "^1.65.2",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.2"
+  }
+}

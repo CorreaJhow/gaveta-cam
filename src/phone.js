@@ -1,0 +1,133 @@
+import { Peer } from 'peerjs'
+import { peerError } from './errors.js'
+
+function cameraError(err) {
+  if (err.name === 'NotAllowedError') return 'Permissão da câmera negada. Libere nas configurações do navegador para este site e toque em "Tentar de novo".'
+  if (err.name === 'NotFoundError') return 'Nenhuma câmera encontrada.'
+  if (err.name === 'NotReadableError') return 'A câmera está ocupada por outro app. Feche-o e tente de novo.'
+  return `Não consegui abrir a câmera (${err.name}).`
+}
+
+// O celular é o dono do ID: cada visor (PC, OBS) conecta nele e recebe uma chamada
+export function phone(app, id) {
+  app.innerHTML = `
+    <main class="flex h-dvh flex-col gap-2 p-3">
+      <p role="status" class="text-center">Abrindo a câmera…</p>
+      <p role="alert" class="rounded bg-red-900 p-2 text-sm empty:hidden"></p>
+      <p id="wake" class="rounded bg-amber-900 p-2 text-sm empty:hidden"></p>
+      <video class="min-h-0 w-full flex-1 object-contain" autoplay muted playsinline></video>
+      <button id="flip" class="rounded bg-neutral-100 p-4 text-lg text-black disabled:opacity-40" disabled>Trocar câmera</button>
+      <button id="retry" class="rounded bg-neutral-100 p-4 text-lg text-black" hidden>Tentar de novo</button>
+    </main>`
+  const $ = (s) => app.querySelector(s)
+  const video = $('video')
+  const status = (msg) => ($('[role=status]').textContent = msg)
+  const alertBox = (msg) => ($('[role=alert]').textContent = msg)
+
+  if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+    status('')
+    alertBox('Sem HTTPS (ou navegador sem acesso à câmera). Abra o link https:// no Safari ou Chrome.')
+    return
+  }
+
+  let facing = 'environment'
+  let stream, peer, busy
+  const calls = new Set()
+
+  const showViewers = () => {
+    if (!peer?.open) status('Conectando ao pareamento…')
+    else status(calls.size ? `Transmitindo (${calls.size})` : 'Câmera pronta. Esperando o PC…')
+  }
+
+  async function startCamera() {
+    if (busy) return
+    busy = true
+    $('#flip').disabled = true
+    try {
+      // iOS só abre outra câmera depois de soltar a atual
+      stream?.getTracks().forEach((t) => t.stop())
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      })
+      video.srcObject = stream
+      const [track] = stream.getVideoTracks()
+      track.onended = () => document.visibilityState === 'visible' && startCamera()
+      for (const call of calls) await call.peerConnection?.getSenders()[0]?.replaceTrack(track)
+      alertBox('')
+      $('#retry').hidden = true
+      $('#flip').disabled = false
+      if (!peer) connect()
+      showViewers()
+    } catch (err) {
+      status('')
+      alertBox(cameraError(err))
+      $('#retry').hidden = false
+    }
+    busy = false
+  }
+
+  function connect() {
+    peer = new Peer(id)
+    peer.on('open', () => {
+      alertBox('')
+      showViewers()
+    })
+    peer.on('connection', (conn) => {
+      const call = peer.call(conn.peer, stream)
+      const drop = () => {
+        if (!calls.delete(call)) return
+        call.close()
+        showViewers()
+      }
+      calls.add(call)
+      conn.on('close', drop)
+      call.peerConnection.addEventListener('connectionstatechange', () => {
+        if (['failed', 'closed'].includes(call.peerConnection?.connectionState ?? 'closed')) drop()
+      })
+      showViewers()
+    })
+    peer.on('disconnected', showViewers)
+    // peer-unavailable aqui é só um visor que fechou antes da chamada
+    peer.on('error', (err) => err.type !== 'peer-unavailable' && alertBox(peerError(err)))
+  }
+
+  setInterval(() => {
+    if (!peer) return
+    if (peer.destroyed) {
+      calls.clear()
+      connect()
+    } else if (peer.disconnected) peer.reconnect()
+  }, 3000)
+
+  async function keepAwake() {
+    const warn = (msg) => ($('#wake').textContent = msg)
+    if (!navigator.wakeLock) return warn('Este navegador não mantém a tela acesa. Desative o bloqueio automático nos ajustes do celular.')
+    try {
+      await navigator.wakeLock.request('screen')
+      warn('')
+    } catch {
+      warn('Não consegui manter a tela acesa (economia de bateria?). Desative o bloqueio automático.')
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return
+    keepAwake()
+    const track = stream?.getVideoTracks()[0]
+    if (track && (track.readyState === 'ended' || track.muted)) startCamera()
+    else video.play().catch(() => {})
+  })
+  // Libera o ID no broker na hora, pra recarregar a página reconectar rápido
+  addEventListener('pagehide', () => peer?.destroy())
+  addEventListener('pageshow', (e) => e.persisted && location.reload())
+
+  $('#flip').onclick = () => {
+    facing = facing === 'environment' ? 'user' : 'environment'
+    startCamera()
+  }
+  $('#retry').onclick = startCamera
+
+  keepAwake()
+  startCamera()
+}
