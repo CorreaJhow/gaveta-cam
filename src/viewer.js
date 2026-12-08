@@ -1,5 +1,6 @@
 import { Peer } from 'peerjs'
 import { peerError } from './errors.js'
+import { DEFAULT_VIEW, applyView, parseView } from './view.js'
 
 const STALL_MS = 8000
 
@@ -11,8 +12,9 @@ async function framesDecoded(call) {
 
 // Um único critério de saúde: quadros chegando. Parou por STALL_MS, refaz tudo.
 export function watch(id, video, onStatus) {
-  let peer, call, frames, since, answered, error
+  let peer, conn, call, frames, since, answered, error
   let failures = 0
+  applyView(video, DEFAULT_VIEW)
 
   function connect() {
     peer?.destroy()
@@ -22,7 +24,10 @@ export function watch(id, video, onStatus) {
     error = ''
     since = Date.now()
     peer = new Peer()
-    peer.on('open', () => peer.connect(id))
+    peer.on('open', () => {
+      conn = peer.connect(id)
+      conn.on('data', (msg) => msg?.view && applyView(video, parseView(msg.view)))
+    })
     peer.on('call', (c) => {
       call = c
       answered = true
@@ -57,4 +62,17 @@ export function watch(id, video, onStatus) {
   onStatus('Conectando…')
   connect()
   check()
+
+  return {
+    // 'girar' ou 'espelhar'; sem celular conectado não faz nada
+    send: (command) => conn?.open && conn.send(command),
+    // Manda o celular desligar este ID; resolve false se ele não confirmar
+    revoke: () =>
+      new Promise((resolve) => {
+        if (!conn?.open) return resolve(false)
+        conn.on('data', (msg) => msg === 'revogado' && resolve(true))
+        conn.send('revogar')
+        setTimeout(resolve, 3000, false)
+      }),
+  }
 }

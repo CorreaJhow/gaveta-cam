@@ -1,6 +1,7 @@
 import './style.css'
 import { phone } from './phone.js'
 import { watch } from './viewer.js'
+import { VIEW_BOX, VIEW_VIDEO } from './view.js'
 import qrcode from 'qrcode-generator'
 
 const app = document.getElementById('app')
@@ -25,7 +26,7 @@ if (!window.RTCPeerConnection) {
 function obs(id) {
   document.body.className = 'bg-transparent text-neutral-100'
   app.innerHTML = `
-    <video class="fixed inset-0 h-full w-full object-contain" autoplay muted playsinline></video>
+    <div class="fixed! inset-0 ${VIEW_BOX}"><video class="${VIEW_VIDEO}" autoplay muted playsinline></video></div>
     <p role="status" class="fixed bottom-2 left-2 rounded bg-black/70 px-2 py-1 text-sm empty:hidden"></p>`
   watch(id, app.querySelector('video'), (msg) => (app.querySelector('p').textContent = msg))
 }
@@ -54,14 +55,25 @@ function desktop() {
           <div id="qr" class="rounded bg-white p-2" role="img" aria-label="QR code para abrir a câmera no celular"></div>
           <a id="cam" class="text-xs break-all text-neutral-400 underline"></a>
         </section>
-        <video class="aspect-video w-full rounded bg-neutral-900 object-contain" autoplay muted playsinline></video>
+        <div class="flex min-w-0 flex-col gap-2">
+          <div class="${VIEW_BOX} aspect-video w-full rounded bg-neutral-900"><video class="${VIEW_VIDEO}" autoplay muted playsinline></video></div>
+          <div class="flex gap-2">
+            <button id="rotate" class="rounded border border-neutral-600 px-3 py-2">Girar 90°</button>
+            <button id="mirror" class="rounded border border-neutral-600 px-3 py-2">Espelhar</button>
+          </div>
+        </div>
       </div>
       <label class="flex flex-col gap-1">Link para o OBS (Browser Source)
         <span class="flex gap-2">
           <input readonly class="min-w-0 flex-1 rounded bg-neutral-800 p-2 text-xs" />
-          <button class="rounded bg-neutral-100 px-3 text-black">Copiar</button>
+          <button id="copy" class="rounded bg-neutral-100 px-3 text-black">Copiar</button>
         </span>
       </label>
+      <p class="text-sm text-neutral-400">Ou <a id="drag" class="text-neutral-100 underline">arraste este link para dentro do OBS</a>: a fonte já entra em 1280x720.</p>
+      <p class="flex flex-wrap items-center gap-2 text-sm text-neutral-400">
+        <button id="renew" class="rounded border border-neutral-600 px-3 py-2 text-neutral-100 disabled:opacity-40">Gerar novo link</button>
+        O QR e o link do OBS mudam; os antigos deixam de valer.
+      </p>
       <p class="text-sm text-neutral-400">Quem tiver qualquer um desses links vê a sua câmera. Não compartilhe nem mostre na live.</p>
     </main>`
 
@@ -69,12 +81,28 @@ function desktop() {
   $('#qr').innerHTML = qr.createSvgTag({ scalable: true })
   $('#cam').href = $('#cam').textContent = camUrl
   $('input').value = obsUrl
-  $('button').onclick = async () => {
+  // layer-*: o OBS lê da URL arrastada pra criar a fonte e tira antes de salvar
+  $('#drag').href = `${obsBase}?layer-name=gaveta-cam&layer-width=1280&layer-height=720#obs=${id}`
+  $('#drag').onclick = (e) => e.preventDefault()
+  $('#copy').onclick = async () => {
     await navigator.clipboard.writeText(obsUrl)
-    $('button').textContent = 'Copiado'
+    $('#copy').textContent = 'Copiado'
   }
   if (import.meta.env.DEV && !__LAN_IP__) {
     app.querySelector('main').prepend('Não achei o IP da rede. Conecte o PC ao Wi-Fi e reinicie, ou use LAN_IP=x.x.x.x npm run dev.')
   }
-  watch(id, $('video'), (msg) => ($('[role=status]').textContent = msg))
+  const { send, revoke } = watch(id, $('video'), (msg) => ($('[role=status]').textContent = msg))
+
+  $('#rotate').onclick = () => send('girar')
+  $('#mirror').onclick = () => send('espelhar')
+
+  // outra aba do PC trocou o link: acompanha
+  addEventListener('storage', (e) => e.key === 'gaveta-cam-id' && location.reload())
+  $('#renew').onclick = async () => {
+    if (!confirm('Gerar um novo link? Você vai precisar escanear o QR de novo e colar o novo link no OBS.')) return
+    $('#renew').disabled = true
+    if (!(await revoke())) alert('O celular não confirmou o desligamento. Se a página antiga estiver aberta nele, feche.')
+    localStorage.setItem('gaveta-cam-id', newId())
+    location.reload()
+  }
 }

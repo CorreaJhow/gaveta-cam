@@ -4,13 +4,17 @@
 
 Transforme o celular parado na gaveta em webcam do PC. Abra a página, escaneie o QR code e pronto. Sem app, sem conta, sem banco, sem backend próprio.
 
+No ar: https://gaveta-cam.vercel.app
+
 ## Funcionalidades
 
 - Escaneie o QR code no PC e a câmera do celular aparece (iPhone/Safari ou Android/Chrome)
 - Alterna entre câmera frontal e traseira
+- Gira (de 90 em 90°) e espelha, pelo PC ou pelo celular; vale também no OBS e persiste ao recarregar
 - Mantém a tela do celular acesa (Wake Lock), com aviso quando não há suporte
 - Link limpo, só com o vídeo, para Browser Source no OBS (e dali a câmera virtual)
 - Reconecta sozinho depois de quedas e recarregamentos
+- Gera um link novo para invalidar o anterior
 
 Só vídeo, sem áudio.
 
@@ -33,7 +37,12 @@ Abra sempre o mesmo endereço no PC: o ID de pareamento é guardado por origem.
 
 1. Copie o link do OBS que aparece na página do PC.
 2. OBS → *Fontes* → *+* → *Navegador*, cole o link, largura 1280 e altura 720.
+
+Atalho: arraste o link "arraste este link" da página do PC para a janela do OBS e confirme; a fonte Navegador já é criada em 1280x720.
+
 3. *Iniciar Câmera Virtual* e escolha "OBS Virtual Camera" no Zoom, Meet etc.
+
+Na versão publicada (HTTPS) é só abrir o site e escanear: sem aviso de certificado, e o link do OBS usa o mesmo endereço.
 
 Em desenvolvimento o link é `http://127.0.0.1:5184/...`, porque o navegador do OBS recusa certificado autoassinado. Só funciona com o OBS no mesmo PC e com o `npm run dev` rodando.
 
@@ -45,7 +54,7 @@ Em desenvolvimento o link é `http://127.0.0.1:5184/...`, porque o navegador do 
 ## Privacidade e segurança
 
 - **Quem tiver o link (QR, link da câmera ou do OBS) vê a sua câmera** enquanto a página do celular estiver aberta. Não há senha. Não compartilhe nem mostre na live.
-- O ID de pareamento tem 128 bits aleatórios, fica no `localStorage` do navegador do PC e vai no fragmento da URL (`#`), que não é enviado ao servidor do site. Para gerar outro, limpe os dados do site no PC e escaneie de novo.
+- O ID de pareamento tem 128 bits aleatórios, fica no `localStorage` do navegador do PC e vai no fragmento da URL (`#`), que não é enviado ao servidor do site. **Gerar novo link** na página do PC troca o ID: escaneie o QR novo e cole o novo link no OBS. O celular conectado é avisado para desligar o antigo. Se ele não estava conectado na hora, feche a página antiga nele, porque reabri-la voltaria a transmitir no link antigo.
 - **A sinalização passa pelo broker público do [PeerJS](https://peerjs.com)**, um terceiro. Ele enxerga o ID de pareamento, os IPs e os metadados da conexão. Quem opera o broker poderia, em tese, usar o ID para conectar.
 - O vídeo vai por WebRTC, criptografado (DTLS-SRTP), direto entre os aparelhos quando dá. A configuração padrão do PeerJS também usa o servidor STUN do Google e os relays TURN do PeerJS; se a conexão direta falhar, o vídeo criptografado pode passar por eles.
 - Precisa de internet, mesmo em rede local.
@@ -55,6 +64,7 @@ Em desenvolvimento o link é `http://127.0.0.1:5184/...`, porque o navegador do 
 ```bash
 npm run build   # site estático em dist/, serve em qualquer hospedagem estática com HTTPS
 npm test        # ponta a ponta com câmera falsa; precisa de internet e Chrome (ou BROWSER=msedge)
+                # SITE=https://seu-deploy npm test roda contra o site publicado
 ```
 
 Stack: Vite, Tailwind CSS, PeerJS, qrcode-generator. O celular é o dono do ID de pareamento; cada visor (PC, OBS) conecta nele e recebe a própria chamada de vídeo, então cada visor a mais pesa no upload do celular.

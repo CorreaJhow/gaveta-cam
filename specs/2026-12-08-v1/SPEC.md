@@ -12,7 +12,10 @@ Escopo definido no pedido de 08/12/2026.
 - [x] Reconecta após queda ou reload
 - [x] Erros na tela: permissão negada, sem HTTPS, pareamento falhou
 - [x] `npm run dev` em HTTPS na rede local, QR com o IP da rede
+- [x] Botão "gerar novo link" invalida o anterior (pedido em 08/12/2026)
+- [x] Girar 90° e espelhar, valendo no OBS e persistindo (pedido em 08/12/2026)
+- [x] Publicado na Vercel (autorizado em 08/12/2026)
 - [ ] Teste em iPhone/Android reais e no OBS
 
 ## Fora de escopo
-Modo vigia/detecção de movimento (v2), áudio, login, backend, deploy.
+Modo vigia/detecção de movimento (v2), áudio, login, backend, repositório no GitHub.

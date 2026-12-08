@@ -1,12 +1,13 @@
 // Ponta a ponta: "celular" com câmera falsa -> PC e link do OBS, passando pelo broker real.
-// Precisa de internet e do Chrome instalado (ou BROWSER=msedge).
+// Precisa de internet e do Chrome instalado (ou BROWSER=msedge). SITE=https://... testa o site publicado.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 
 process.env.PORT = '5283'
-const server = await createServer()
-await server.listen()
+const site = process.env.SITE?.replace(/\/?$/, '/')
+const server = site ? null : await createServer()
+await server?.listen()
 
 const launch = (...args) => chromium.launch({ channel: process.env.BROWSER || 'chrome', args })
 const fake = await launch('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream')
@@ -30,21 +31,40 @@ async function playing(page, label) {
 }
 
 try {
-  const tls = { ignoreHTTPSErrors: true }
-  const pc = await open(fake, 'https://localhost:5283/', tls)
+  const tls = { ignoreHTTPSErrors: !site } // publicado tem que ter certificado válido
+  const pc = await open(fake, site ?? 'https://localhost:5283/', tls)
   const camUrl = await pc.locator('#cam').getAttribute('href')
   const obsUrl = await pc.locator('input').inputValue()
-  assert.match(camUrl, /^https:\/\/(?!localhost|127\.)[\d.]+:5283\/#cam=gvc-[0-9a-f]{32}$/, 'QR aponta pro IP da rede')
-  assert.match(obsUrl, /^http:\/\/127\.0\.0\.1:5284\/#obs=gvc-[0-9a-f]{32}$/)
+  if (site) {
+    assert.ok(camUrl.startsWith(`${site}#cam=gvc-`), camUrl)
+    assert.ok(obsUrl.startsWith(`${site}#obs=gvc-`), obsUrl)
+  } else {
+    assert.match(camUrl, /^https:\/\/(?!localhost|127\.)[\d.]+:5283\/#cam=gvc-[0-9a-f]{32}$/, 'QR aponta pro IP da rede')
+    assert.match(obsUrl, /^http:\/\/127\.0\.0\.1:5284\/#obs=gvc-[0-9a-f]{32}$/)
+  }
 
   const obs = await open(obsBrowser, obsUrl) // abre antes do celular: tem que esperar e conectar sozinho
   const cam = await open(fake, camUrl, tls)
-  await playing(pc, 'PC recebe o vídeo (via IP da rede)')
+  await playing(pc, 'PC recebe o vídeo')
   await playing(obs, 'OBS recebe o vídeo')
   await obs.waitForFunction(() => document.querySelector('[role=status]').textContent === '')
 
   await cam.locator('#flip').click()
   await playing(pc, 'segue após trocar de câmera')
+
+  // girar pelo PC, espelhar pelo celular: vale nos três e sobrevive a reload
+  const transformed = (page) =>
+    page.waitForFunction(() => document.querySelector('video').style.transform.endsWith('scaleX(-1) rotate(90deg)'), null, { timeout: 40000 })
+  await pc.locator('#rotate').click()
+  await cam.locator('#mirror').click()
+  for (const page of [pc, cam, obs]) await transformed(page)
+  await obs.reload()
+  await cam.reload()
+  for (const page of [cam, obs, pc]) await transformed(page)
+  const box = await obs.locator('video').boundingBox()
+  assert.deepEqual([Math.round(box.width), Math.round(box.height)], Object.values(obs.viewportSize()), 'girado ainda cabe na tela')
+  console.log('ok - girar/espelhar no PC, celular e OBS, persistindo após reload')
+  await playing(obs, 'vídeo segue no OBS girado')
 
   await cam.reload()
   await new Promise((r) => setTimeout(r, 2000))
@@ -55,6 +75,21 @@ try {
   await playing(pc, 'volta após recarregar o PC')
   assert.equal(await pc.locator('input').inputValue(), obsUrl, 'ID estável')
 
+  pc.on('dialog', (d) => {
+    if (d.type() === 'alert') errors.push(d.message())
+    d.accept()
+  })
+  await pc.locator('#renew').click()
+  await cam.getByText('Este link foi substituído').waitFor()
+  await pc.waitForFunction((old) => document.querySelector('input') && document.querySelector('input').value !== old, obsUrl)
+  assert.notEqual(await pc.locator('#cam').getAttribute('href'), camUrl)
+  await cam.reload()
+  await cam.getByText('Este link foi substituído').waitFor()
+  await obs.getByText('Esperando o celular').waitFor({ timeout: 40000 })
+  const cam2 = await open(fake, await pc.locator('#cam').getAttribute('href'), tls)
+  await playing(pc, 'novo link funciona; antigo desligado no celular e no OBS')
+  await cam2.close()
+
   const denied = await open(obsBrowser, null, tls)
   await denied.addInitScript(() => {
     navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('', 'NotAllowedError'))
@@ -63,7 +98,7 @@ try {
   await denied.getByText('Permissão da câmera negada').waitFor()
   console.log('ok - permissão negada aparece na tela')
 
-  await denied.goto('https://localhost:5283/#cam=abc')
+  await denied.goto(`${site ?? 'https://localhost:5283/'}#cam=abc`)
   await denied.getByText('Link inválido').waitFor()
   console.log('ok - link inválido aparece na tela')
 
@@ -72,5 +107,5 @@ try {
 } finally {
   await fake.close()
   await obsBrowser.close()
-  await server.close()
+  await server?.close()
 }
