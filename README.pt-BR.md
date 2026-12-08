@@ -51,7 +51,7 @@ A câmera usa o filtro DirectShow do [UnityCapture](https://github.com/schelling
 
 ## O que faz
 
-- Câmera frontal ou traseira, giro de 90 em 90°, espelhamento. Girar e espelhar valem também no link do OBS e persistem ao recarregar.
+- Câmera frontal ou traseira, giro de 90 em 90°, espelhamento, 720p ou 1080p. Girar e espelhar valem também no link do OBS e persistem ao recarregar.
 - Reconecta sozinho depois de quedas e recarregamentos.
 - Mantém a tela do celular acesa onde o navegador suporta Wake Lock, e avisa onde não suporta.
 - Esconde o QR code e os links quando o vídeo chega, para não vazarem ao compartilhar a tela.

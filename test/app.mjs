@@ -5,12 +5,17 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import { createServer } from 'vite'
 
 const exe = fileURLToPath(new URL('../app/bin/Release/net10.0-windows/GavetaCam.exe', import.meta.url))
 const phone = process.argv[2] === 'celular'
+// por padrão testa o código local; SITE=https://.../app testa o publicado
+process.env.PORT = '5483'
+const server = phone && !process.env.SITE ? await createServer() : null
+await server?.listen()
 const start = () =>
   spawn(exe, phone ? [] : ['--teste'], {
-    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9339' },
+    env: { ...process.env, GAVETA_URL: process.env.SITE ?? 'http://127.0.0.1:5484/app', WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9339' },
   })
 let app = start()
 // NAVEGADOR=caminho/do/opera.exe troca só o "Meet" (o celular falso continua no Chrome)
@@ -86,14 +91,16 @@ try {
 
     const fake = await launch('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream')
     browsers.push(fake)
-    const cam = await (await fake.newContext({ locale: 'pt-BR' })).newPage()
+    const cam = await (await fake.newContext({ locale: 'pt-BR', ignoreHTTPSErrors: true })).newPage()
     // câmera do celular: metade esquerda vermelha, direita azul e uma barra branca andando
     await cam.addInitScript(() => {
-      navigator.mediaDevices.getUserMedia = async () => {
-        const canvas = Object.assign(document.createElement("canvas"), { width: 1280, height: 720 })
+      navigator.mediaDevices.getUserMedia = async ({ video }) => {
+        const [w, h] = [video.width.ideal, video.height.ideal]
+        const canvas = Object.assign(document.createElement("canvas"), { width: w, height: h })
         const ctx = canvas.getContext("2d")
         let n = 0
         setInterval(() => {
+          ctx.setTransform(w / 1280, 0, 0, h / 720, 0, 0)
           ctx.fillStyle = "#f00"
           ctx.fillRect(0, 0, 640, 720)
           ctx.fillStyle = "#00f"
@@ -144,9 +151,23 @@ try {
     await pc.locator("#rotate").evaluate((b) => b.click())
     await pc.locator("#rotate").evaluate((b) => b.click())
     await pc.locator("#rotate").evaluate((b) => b.click()) // volta a 0: a escolha fica salva no celular
+
+    // ritmo de quadros que o app entrega à câmera, nas duas qualidades
+    for (const [width, height] of [[1280, 720], [1920, 1080]]) {
+      if (height === 1080) await pc.locator("#quality").evaluate((b) => b.click())
+      await pc.waitForFunction(([w]) => document.querySelector("video").videoWidth === w, [width], { timeout: 60000 })
+      await wait(5000)
+      const start = await pc.evaluate(() => window.gavetaQuadros)
+      await wait(10000)
+      const fps = ((await pc.evaluate(() => window.gavetaQuadros)) - start) / 10
+      console.log(`ok - ${height}p: ${fps.toFixed(1)} fps na câmera virtual; tela diz "${await pc.locator("#stats").textContent()}"`)
+      await colors(`imagem certa em ${height}p`, sides, ["vermelho", "azul"])
+    }
+    await pc.locator("#quality").evaluate((b) => b.click()) // deixa em 720p
   }
 } finally {
   await Promise.all(browsers.map((b) => b.close()))
   app.kill()
+  await server?.close()
 }
 process.exit(0)

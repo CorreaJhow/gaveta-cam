@@ -112,9 +112,11 @@ function desktop() {
             <p id="empty" class="absolute inset-0 flex items-center justify-center p-4 text-center text-white/70">${t('O vídeo do celular aparece aqui', 'Your phone video shows up here')}</p>
             <video class="${VIEW_VIDEO}" autoplay muted playsinline></video>
           </div>
+          <p id="stats" class="font-mono text-sm text-muted empty:hidden"></p>
           <div class="flex flex-wrap gap-2">
             <button id="rotate" class="${button}">${t('Girar 90°', 'Rotate 90°')}</button>
             <button id="mirror" class="${button}">${t('Espelhar', 'Mirror')}</button>
+            <button id="quality" class="${button}">720p</button>
             <button id="secrets" class="${button} md:ml-auto"></button>
             <button id="renew" class="${button}">${t('Gerar novo link', 'Generate new link')}</button>
           </div>
@@ -163,10 +165,15 @@ function desktop() {
     if (!msg) $('#empty').hidden = true
     if (!msg && !live) hideSecrets(true)
     live = !msg
+  }, (s) => {
+    $('#stats').textContent = s ? `${s.width}×${s.height} · ${s.fps} fps` : ''
+    $('#quality').textContent = $('video').dataset.hd ? '1080p' : '720p'
   })
 
   $('#rotate').onclick = () => send('girar')
   $('#mirror').onclick = () => send('espelhar')
+  $('#quality').title = t('Trocar entre 720p e 1080p', 'Switch between 720p and 1080p')
+  $('#quality').onclick = () => send('qualidade')
 
   // outra aba do PC trocou o link: acompanha
   addEventListener('storage', (e) => e.key === 'gaveta-cam-id' && location.reload())

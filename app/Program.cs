@@ -20,24 +20,25 @@ static class Program
     // Quadros de teste sem celular: topo vermelho, base azul, quadrado verde à esquerda e uma barra andando
     static void TestPattern()
     {
+        const int Width = 1280, Height = 720;
         using var camera = new VirtualCamera();
-        var frame = Marshal.AllocHGlobal(VirtualCamera.FrameBytes);
-        var pixels = new int[VirtualCamera.Width * VirtualCamera.Height];
+        var frame = Marshal.AllocHGlobal(Width * Height * 4);
+        var pixels = new int[Width * Height];
         for (var n = 0; ; n++)
         {
-            for (var row = 0; row < VirtualCamera.Height; row++)
+            for (var row = 0; row < Height; row++)
             {
-                var y = VirtualCamera.Height - 1 - row; // linha 0 do buffer é a de baixo
-                for (var x = 0; x < VirtualCamera.Width; x++)
+                var y = Height - 1 - row; // linha 0 do buffer é a de baixo
+                for (var x = 0; x < Width; x++)
                 {
                     var color = y < 360 ? 0x0000FF : 0xFF0000; // 0x00BBGGRR
                     if (x < 200 && y is > 260 and < 460) color = 0x00FF00;
                     if (Math.Abs(x - (200 + n * 8 % 1000)) < 10) color = 0xFFFFFF;
-                    pixels[row * VirtualCamera.Width + x] = color | unchecked((int)0xFF000000);
+                    pixels[row * Width + x] = color | unchecked((int)0xFF000000);
                 }
             }
             Marshal.Copy(pixels, 0, frame, pixels.Length);
-            camera.Send(frame);
+            camera.Send(frame, Width, Height);
             Thread.Sleep(33);
         }
     }
@@ -91,13 +92,15 @@ sealed class MainForm : Form
         {
             if (!e.IsSuccess || !SameSite(core.Source)) return;
             buffer?.Dispose();
-            buffer = environment.CreateSharedBuffer(VirtualCamera.FrameBytes);
+            buffer = environment.CreateSharedBuffer(VirtualCamera.MaxBytes);
             core.PostSharedBufferToScript(buffer, CoreWebView2SharedBufferAccess.ReadWrite, null);
         };
         core.WebMessageReceived += (_, e) =>
         {
             if (!SameSite(e.Source) || buffer == null) return;
-            camera.Send(buffer.Buffer);
+            var size = e.TryGetWebMessageAsString()?.Split('x');
+            if (size is [var w, var h] && int.TryParse(w, out var width) && int.TryParse(h, out var height))
+                camera.Send(buffer.Buffer, width, height);
             core.PostWebMessageAsString("ok");
         };
         core.Navigate(Page.AbsoluteUri);

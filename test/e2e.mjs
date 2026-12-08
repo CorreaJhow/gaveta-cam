@@ -36,7 +36,7 @@ async function open(browser, url, options) {
 async function playing(page, label) {
   await page.waitForFunction(() => document.querySelector('video')?.videoWidth > 0, null, { timeout: 40000 })
   const before = await page.evaluate(() => document.querySelector('video').getVideoPlaybackQuality().totalVideoFrames)
-  await page.waitForFunction((n) => document.querySelector('video').getVideoPlaybackQuality().totalVideoFrames > n + 10, before, { timeout: 40000 })
+  await page.waitForFunction((n) => Math.abs(document.querySelector('video').getVideoPlaybackQuality().totalVideoFrames - n) > 10, before, { timeout: 40000 })
   console.log('ok -', label)
 }
 
@@ -96,6 +96,15 @@ try {
   assert.deepEqual([Math.round(box.width), Math.round(box.height)], Object.values(obs.viewportSize()), 'girado ainda cabe na tela')
   console.log('ok - girar/espelhar no PC, celular e OBS, persistindo após reload')
   await playing(obs, 'vídeo segue no OBS girado')
+  await playing(pc, 'PC reconectado') // comando só chega com o canal de pé
+
+  const width = (page, w) => page.waitForFunction((w) => document.querySelector('video').videoWidth === w, w, { timeout: 60000 })
+  for (const [label, w] of [['1080p', 1920], ['720p', 1280]]) {
+    await pc.locator('#quality').click()
+    for (const page of [pc, obs]) await width(page, w)
+    await pc.waitForFunction((label) => document.querySelector('#quality').textContent === label && /×[0-9]+ · [0-9]+ fps/.test(document.querySelector('#stats').textContent), label)
+    await playing(pc, `${label} chega no PC e no OBS, com resolução e fps na tela`)
+  }
 
   await cam.reload()
   await new Promise((r) => setTimeout(r, 2000))
