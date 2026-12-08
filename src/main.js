@@ -1,7 +1,10 @@
 import './style.css'
-import { help } from './help.js'
+import { analytics } from './analytics.js'
+import { REPO, external, help, obsGuide } from './help.js'
 import { otherLanguage, switchLanguage, t } from './i18n.js'
 import { phone } from './phone.js'
+import { landing } from './landing.js'
+import { theme, themeButton } from './theme.js'
 import { watch } from './viewer.js'
 import { VIEW_BOX, VIEW_VIDEO } from './view.js'
 import qrcode from 'qrcode-generator'
@@ -9,11 +12,18 @@ import qrcode from 'qrcode-generator'
 const app = document.getElementById('app')
 // ID vai no fragmento (#), que o navegador não envia ao servidor do site
 const [mode, hashId] = location.hash.slice(1).split('=')
-addEventListener('hashchange', () => location.reload())
+// só recarrega pra entrar ou sair de câmera/OBS: as âncoras da página inicial não recarregam
+addEventListener('hashchange', () => (['cam', 'obs'].includes(mode) || /^#(cam|obs)=/.test(location.hash)) && location.reload())
 
 // 128 bits aleatórios; quem tem o ID vê a câmera
 const isId = (v) => /^gvc-[0-9a-f]{32}$/.test(v ?? '')
 const newId = () => 'gvc-' + Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+
+// OBS fica de fora: o fundo dele precisa continuar transparente
+if (mode !== 'obs') {
+  theme()
+  document.body.className = 'bg-page text-fg antialiased'
+}
 
 if (!window.RTCPeerConnection) {
   app.textContent = t('Este navegador não suporta WebRTC.', 'This browser does not support WebRTC.')
@@ -22,11 +32,13 @@ if (!window.RTCPeerConnection) {
   else if (mode === 'cam') phone(app, hashId)
   else obs(hashId)
 } else {
-  desktop()
+  analytics()
+  if (location.pathname.replace(/\/$/, '') === '/app') desktop()
+  else landing(app)
 }
 
 function obs(id) {
-  document.body.className = 'bg-transparent text-neutral-100'
+  document.body.className = 'bg-transparent text-white'
   app.innerHTML = `
     <div class="fixed! inset-0 ${VIEW_BOX}"><video class="${VIEW_VIDEO}" autoplay muted playsinline></video></div>
     <p role="status" class="fixed bottom-2 left-2 rounded bg-black/70 px-2 py-1 text-sm empty:hidden"></p>`
@@ -38,8 +50,8 @@ function desktop() {
   if (!isId(id)) localStorage.setItem('gaveta-cam-id', (id = newId()))
 
   // No dev o QR aponta pro IP da rede (não localhost) e o OBS usa o HTTP local
-  const camBase = import.meta.env.DEV ? `https://${__LAN_IP__}:${__PORT__}/` : location.origin + location.pathname
-  const obsBase = import.meta.env.DEV ? `http://127.0.0.1:${__PORT__ + 1}/` : location.origin + location.pathname
+  const camBase = import.meta.env.DEV ? `https://${__LAN_IP__}:${__PORT__}/` : location.origin + '/'
+  const obsBase = import.meta.env.DEV ? `http://127.0.0.1:${__PORT__ + 1}/` : location.origin + '/'
   const camUrl = `${camBase}#cam=${id}`
   const obsUrl = `${obsBase}#obs=${id}`
 
@@ -47,42 +59,69 @@ function desktop() {
   qr.addData(camUrl)
   qr.make()
 
+  const step = (n, title, body) => `
+    <li class="flex gap-4">
+      <span aria-hidden="true" class="flex size-11 shrink-0 items-center justify-center rounded-full bg-navy text-xl font-bold text-lime">${n}</span>
+      <div class="min-w-0 flex-1"><h2 class="text-2xl leading-tight font-bold">${title}</h2>${body}</div>
+    </li>`
+  const button = 'rounded-lg border-2 border-line bg-surface px-4 py-2 font-semibold hover:border-accent disabled:opacity-40'
+
   app.innerHTML = `
-    <main class="mx-auto flex max-w-5xl flex-col gap-4 p-4">
-      <header class="flex items-baseline justify-between gap-2">
-        <h1 class="text-xl font-semibold">gaveta-cam</h1>
-        <button id="lang" class="text-sm text-neutral-400 underline">${otherLanguage}</button>
-      </header>
-      <p class="text-neutral-400">${t('Seu celular parado vira a câmera do PC, direto no navegador.', 'Turn a spare phone into your PC camera, right in the browser.')}</p>
-      <p role="status" class="text-amber-300 empty:hidden"></p>
-      <div id="pair" class="grid gap-4 md:grid-cols-[16rem_1fr]">
-        <section data-secret class="flex flex-col gap-2">
-          <p>${t('Escaneie com o celular, na mesma rede:', 'Scan with your phone, on the same network:')}</p>
-          <div id="qr" class="rounded bg-white p-2" role="img" aria-label="${t('QR code para abrir a câmera no celular', 'QR code to open the camera on the phone')}"></div>
-          <a id="cam" class="text-xs break-all text-neutral-400 underline"></a>
-        </section>
-        <div class="flex min-w-0 flex-col gap-2">
-          <div class="${VIEW_BOX} aspect-video w-full rounded bg-neutral-900"><video class="${VIEW_VIDEO}" autoplay muted playsinline></video></div>
-          <div class="flex gap-2">
-            <button id="rotate" class="rounded border border-neutral-600 px-3 py-2">${t('Girar 90°', 'Rotate 90°')}</button>
-            <button id="mirror" class="rounded border border-neutral-600 px-3 py-2">${t('Espelhar', 'Mirror')}</button>
+    <header class="border-b border-line bg-surface">
+      <nav class="mx-auto flex max-w-5xl items-center gap-5 p-4 text-sm font-semibold">
+        <a class="mr-auto font-mono text-lg font-bold" href="/">gaveta-cam</a>
+        ${themeButton()}<button id="lang" class="underline">${otherLanguage}</button>
+      </nav>
+    </header>
+    <main class="mx-auto flex max-w-5xl flex-col gap-8 p-4 md:py-8">
+      <p class="rounded-lg bg-soft p-3 font-semibold md:hidden">${t('Abra este site no PC. O celular entra pelo QR code que aparece lá.', 'Open this site on your PC. The phone joins with the QR code shown there.')}</p>
+      <h1 class="text-3xl font-black tracking-tight">${t('Conecte o celular', 'Connect your phone')}</h1>
+      <div id="stage" class="flex flex-col gap-8">
+        <div id="pair" class="grid items-start gap-8 md:grid-cols-[20rem_1fr]">
+          <div data-secret class="mx-auto w-full max-w-xs">
+            <div id="qr" class="rounded-2xl border-4 border-royal bg-white p-3" role="img" aria-label="${t('QR code para abrir a câmera no celular', 'QR code to open the camera on the phone')}"></div>
+            <details class="mt-2 text-sm text-muted"><summary class="cursor-pointer">${t('Sem leitor de QR? Ver o link', 'No QR reader? Show the link')}</summary><a id="cam" class="break-all underline"></a></details>
           </div>
+          <ol class="flex flex-col gap-6">
+            ${step(1, t('Escaneie o QR com o celular', 'Scan the QR code with your phone'), `<p class="mt-1 text-muted">${t('Celular e PC na <b>mesma rede</b> Wi-Fi.', 'Phone and PC on the <b>same Wi-Fi</b> network.')}</p>`)}
+            ${step(2, t('Toque em "Ligar câmera"', 'Tap "Start camera"'), `<p class="mt-1 text-muted">${t('Permita o acesso. O vídeo aparece nesta página.', 'Allow access. The video shows up on this page.')}</p>`)}
+            ${step(
+              3,
+              t('Opcional: usar no Meet ou Zoom', 'Optional: use it in Meet or Zoom'),
+              `<p class="mt-1 text-muted">${t('Precisa do OBS, um programa gratuito.', 'Needs OBS, a free program.')}</p>
+              <details class="mt-2"><summary class="cursor-pointer font-semibold underline">${t('Ver como, com o OBS', 'Show how, with OBS')}</summary>
+                ${obsGuide()}
+                <div data-secret class="mt-3 flex flex-col gap-2">
+                  <label class="flex flex-col gap-1 font-semibold">${t('Link para o OBS', 'OBS link')}
+                    <span class="flex gap-2 font-normal">
+                      <input readonly class="min-w-0 flex-1 rounded-lg border-2 border-line bg-surface p-2 text-xs" />
+                      <button id="copy" class="rounded-lg bg-btn px-4 font-semibold text-btn-fg">${t('Copiar', 'Copy')}</button>
+                    </span>
+                  </label>
+                  <p class="text-sm text-muted">${t('Ou', 'Or')} <a id="drag" class="underline">${t('arraste este link para dentro do OBS', 'drag this link into OBS')}</a>: ${t('a fonte já entra em 1280x720.', 'the source is created at 1280x720.')}</p>
+                </div>
+                <p data-hidden-note class="mt-3 text-sm text-muted">${t('O link está oculto. Use o botão "Mostrar QR e links".', 'The link is hidden. Use the "Show QR and links" button.')}</p>
+              </details>`,
+            )}
+          </ol>
         </div>
+        <section class="flex flex-col gap-3">
+          <p role="status" class="rounded-lg bg-soft p-3 font-semibold empty:hidden"></p>
+          <div class="${VIEW_BOX} aspect-video w-full rounded-2xl border border-line bg-ink">
+            <p id="empty" class="absolute inset-0 flex items-center justify-center p-4 text-center text-white/70">${t('O vídeo do celular aparece aqui', 'Your phone video shows up here')}</p>
+            <video class="${VIEW_VIDEO}" autoplay muted playsinline></video>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="rotate" class="${button}">${t('Girar 90°', 'Rotate 90°')}</button>
+            <button id="mirror" class="${button}">${t('Espelhar', 'Mirror')}</button>
+            <button id="secrets" class="${button} md:ml-auto"></button>
+            <button id="renew" class="${button}">${t('Gerar novo link', 'Generate new link')}</button>
+          </div>
+          <p class="text-sm text-muted">${t('<b>Quem tiver o QR ou os links vê a sua câmera.</b> Não compartilhe nem mostre na live. "Gerar novo link" troca o QR e o link do OBS; os antigos deixam de valer.', '<b>Anyone with the QR code or links can see your camera.</b> Do not share them or show them on stream. "Generate new link" changes the QR code and the OBS link; the old ones stop working.')}</p>
+        </section>
       </div>
-      <button id="secrets" class="self-start rounded border border-neutral-600 px-3 py-2 text-sm"></button>
-      <label data-secret class="flex flex-col gap-1">${t('Link para o OBS (Browser Source)', 'OBS link (Browser Source)')}
-        <span class="flex gap-2">
-          <input readonly class="min-w-0 flex-1 rounded bg-neutral-800 p-2 text-xs" />
-          <button id="copy" class="rounded bg-neutral-100 px-3 text-black">${t('Copiar', 'Copy')}</button>
-        </span>
-      </label>
-      <p data-secret class="text-sm text-neutral-400">${t('Ou', 'Or')} <a id="drag" class="text-neutral-100 underline">${t('arraste este link para dentro do OBS', 'drag this link into OBS')}</a>: ${t('a fonte já entra em 1280x720.', 'the source is created at 1280x720.')}</p>
-      <p class="flex flex-wrap items-center gap-2 text-sm text-neutral-400">
-        <button id="renew" class="rounded border border-neutral-600 px-3 py-2 text-neutral-100 disabled:opacity-40">${t('Gerar novo link', 'Generate new link')}</button>
-        ${t('O QR e o link do OBS mudam; os antigos deixam de valer.', 'The QR and the OBS link change; the old ones stop working.')}
-      </p>
-      <p class="text-sm text-neutral-400">${t('Quem tiver qualquer um desses links vê a sua câmera. Não compartilhe nem mostre na live.', 'Anyone with either link can see your camera. Do not share it or show it on stream.')}</p>
       ${help()}
+      <p class="text-sm text-muted">${t('Código aberto (MIT).', 'Open source (MIT).')} ${external(REPO, t('Contribua no GitHub', 'Contribute on GitHub'))}</p>
     </main>`
 
   const $ = (s) => app.querySelector(s)
@@ -104,7 +143,11 @@ function desktop() {
   // no botão: queda ou reload no meio da chamada não pode reexibir sozinho
   const hideSecrets = (hide) => {
     app.querySelectorAll('[data-secret]').forEach((el) => (el.hidden = hide))
-    $('#pair').classList.toggle('md:grid-cols-[16rem_1fr]', !hide)
+    $('[data-hidden-note]').hidden = !hide
+    $('#pair').classList.toggle('md:grid-cols-[20rem_1fr]', !hide)
+    // com o QR escondido, o vídeo sobe pro topo
+    $('#stage').classList.toggle('flex-col', !hide)
+    $('#stage').classList.toggle('flex-col-reverse', hide)
     $('#secrets').textContent = hide ? t('Mostrar QR e links', 'Show QR and links') : t('Ocultar QR e links', 'Hide QR and links')
     if (hide) sessionStorage.setItem('gaveta-cam-oculto', id)
     else sessionStorage.removeItem('gaveta-cam-oculto')
@@ -115,6 +158,7 @@ function desktop() {
   let live = false
   const { send, revoke } = watch(id, $('video'), (msg) => {
     $('[role=status]').textContent = msg
+    if (!msg) $('#empty').hidden = true
     if (!msg && !live) hideSecrets(true)
     live = !msg
   })

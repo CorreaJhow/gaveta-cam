@@ -8,6 +8,8 @@
 
 **Experimente: https://gaveta-cam.vercel.app**
 
+<p align="center"><img src="docs/landing-pt.png" width="94%" alt="Página inicial: Não tem webcam? Use o celular parado na gaveta, com o botão Usar agora"></p>
+
 <p align="center">
   <img src="docs/pc-pt.png" width="68%" alt="Página do PC mostrando o vídeo do celular, com botões de girar, espelhar e gerar novo link">
   <img src="docs/phone-pt.png" width="25%" alt="Página do celular transmitindo, com botões de girar, espelhar e trocar câmera">
@@ -16,7 +18,7 @@
 
 ## Como usar
 
-1. No PC, abra https://gaveta-cam.vercel.app.
+1. No PC, abra https://gaveta-cam.vercel.app e clique em **Usar agora** (ou vá direto em [/app](https://gaveta-cam.vercel.app/app)).
 2. Escaneie o QR code com o celular e toque em **Ligar câmera**.
 3. O vídeo aparece no PC. Deixe a tela do celular ligada, de preferência deitado.
 
@@ -33,7 +35,7 @@
 - Mantém a tela do celular acesa onde o navegador suporta Wake Lock, e avisa onde não suporta.
 - Esconde o QR code e os links quando o vídeo chega, para não vazarem ao compartilhar a tela.
 - **Gerar novo link** invalida o anterior.
-- Interface em português e inglês.
+- Interface em português e inglês, clara e escura (segue o sistema, com botão para alternar).
 
 ## Como funciona
 
@@ -55,6 +57,8 @@ celular (dono do ID aleatório) ──vídeo WebRTC──▶ página do PC
 - O vídeo vai criptografado (DTLS-SRTP) e o site não grava nada. A hospedagem (Vercel) registra acessos como qualquer site.
 - Ao trocar o link, o celular conectado é avisado para desligar o antigo. Se ele não estava conectado na hora, feche a página antiga nele.
 
+- A página inicial e a tela do PC (`/app`) contam visitas de forma anônima com o Vercel Web Analytics (sem cookies). As telas da câmera e do OBS não o carregam, e as URLs vão sem query nem fragmento, então o ID de pareamento não é incluído.
+
 ## Limitações
 
 - Só vídeo, sem áudio. Precisa de internet, mesmo na mesma rede.
@@ -62,7 +66,21 @@ celular (dono do ID aleatório) ──vídeo WebRTC──▶ página do PC
 - A página do celular precisa ficar aberta, em primeiro plano e com a tela ligada.
 - Para usar como webcam do sistema, por enquanto precisa do OBS.
 
-**O que foi testado:** o teste automático de ponta a ponta roda no Chrome de desktop com câmera falsa (pareamento, os dois visores, reconexão, girar/espelhar, troca de link, cabeçalhos de segurança). Ele não cobre celular de verdade: iPhone/Safari, modelos Android, a troca real frontal/traseira e o Wake Lock ainda não foram verificados. Relatos nas issues são bem-vindos.
+**O que foi testado**
+
+- Em aparelho de verdade: iPhone 16, com OBS e Google Meet no Chrome do PC.
+- Ainda não testados: iPhone X e celulares Android.
+- No Opera GX apareceu "câmera em uso" antes de reiniciar o navegador. O reinício ainda não está confirmado como solução.
+- O teste automático de ponta a ponta roda no Chrome de desktop com câmera falsa (pareamento, os dois visores, reconexão, girar/espelhar, troca de link); contra um site publicado também confere os cabeçalhos de segurança. Ele não cobre celular de verdade.
+
+## Roadmap
+
+- **Próxima etapa: app Windows** com câmera virtual própria, para usar no Meet/Zoom **sem OBS**. Não começou; o plano está em [specs/2026-12-08-v2/SPEC.md](specs/2026-12-08-v2/SPEC.md).
+- Testes em iPhone X e Android.
+
+## Contribuir
+
+O gaveta-cam é código aberto (MIT) e aceita contribuições: relatos do seu celular, ideias e pull requests. Veja o [CONTRIBUTING.md](CONTRIBUTING.md#português) e o [repositório no GitHub](https://github.com/CorreaJhow/gaveta-cam).
 
 ## Desenvolvimento
 
@@ -80,11 +98,11 @@ npm test        # ponta a ponta; precisa de internet e Chrome (ou BROWSER=msedge
 Teste local com celular: os dois na mesma rede, aceite o aviso do certificado autoassinado em cada aparelho. Em desenvolvimento o link do OBS é `http://127.0.0.1:5184/...` (só no mesmo PC), porque o navegador do OBS recusa certificado autoassinado. Se o QR code sair com o IP errado, defina `LAN_IP=192.168.x.x`. Se o celular não abrir a página, libere o Node.js no firewall.
 
 ```
-src/          site: página do PC, do celular, visor, textos
+src/          site: página inicial, do PC, do celular, visor, textos
 test/         teste de ponta a ponta
 specs/        escopo e critérios de aceite
 docs/         imagens do README
-vercel.json   cabeçalhos de segurança
+vercel.json   cabeçalhos de segurança e a rota /app
 ```
 
 Stack: Vite, Tailwind CSS, PeerJS, qrcode-generator.

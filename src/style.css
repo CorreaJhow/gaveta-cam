@@ -1,1 +1,72 @@
 @import 'tailwindcss';
+
+/* paleta: ink #0b0f14 · navy #0b1a5c · royal #2f5bff · lime #d4f53c · branco.
+   Lime nunca é texto sobre fundo claro. */
+:root {
+  --page: #f2f3ff;
+  --surface: #ffffff;
+  --fg: #0b0f14;
+  --muted: #3d4566;
+  --line: #ccd2f5;
+  --soft: #e3e7ff;
+  --accent: #2f5bff;
+  --btn: #2f5bff;
+  --btn-fg: #ffffff;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #0b0f14;
+  --surface: #121826;
+  --fg: #ffffff;
+  --muted: #bcc3dd;
+  --line: #2a3352;
+  --soft: #0b1a5c;
+  --accent: #d4f53c;
+  --btn: #d4f53c;
+  --btn-fg: #0b0f14;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-soft: var(--soft);
+  --color-accent: var(--accent);
+  --color-btn: var(--btn);
+  --color-btn-fg: var(--btn-fg);
+  --color-ink: #0b0f14;
+  --color-navy: #0b1a5c;
+  --color-royal: #2f5bff;
+  --color-lime: #d4f53c;
+}
+
+/* bloco de marca: o degradê é igual nos dois temas, com texto branco */
+.brand {
+  background: linear-gradient(135deg, #0b0f14 0%, #0b1a5c 45%, #2f5bff 100%);
+  color: #fff;
+}
+
+.when-dark,
+:root[data-theme='dark'] .when-light {
+  display: none;
+}
+:root[data-theme='dark'] .when-dark {
+  display: inline;
+}
+
+/* o sinal do celular até o PC corre algumas vezes e para */
+@media (prefers-reduced-motion: no-preference) {
+  .sinal {
+    animation: sinal 1s linear 5;
+  }
+}
+@keyframes sinal {
+  to {
+    stroke-dashoffset: -40;
+  }
+}

@@ -14,9 +14,18 @@ const fake = await launch('--use-fake-device-for-media-stream', '--use-fake-ui-f
 // OBS é outro navegador: processo separado, sem localStorage do PC e sem ignorar certificado
 const obsBrowser = await launch()
 const errors = []
+const home = site ?? 'https://localhost:5283/'
+const counted = [] // requisições de analytics: { from: tela que mandou, text: URL + corpo }
 
 async function open(browser, url, options) {
-  const page = await (await browser.newContext({ locale: 'pt-BR', ...options })).newPage()
+  // o script da Vercel ignora navegador automatizado: finge ser comum pra ver o que ele mandaria
+  const userAgent = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${browser.version()} Safari/537.36`
+  const context = await browser.newContext({ locale: 'pt-BR', userAgent, ...options })
+  await context.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }))
+  // a contagem para aqui: o teste lê o que sairia sem sujar as estatísticas
+  await context.route('**/_vercel/insights/view', (route) => route.fulfill({ status: 200, body: '' }))
+  context.on('request', (r) => r.url().includes('/_vercel/') && counted.push({ from: r.frame().url(), text: `${r.url()} ${r.postData() ?? ''}` }))
+  const page = await context.newPage()
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => m.text().includes('Content Security Policy') && errors.push(m.text()))
   if (url) await page.goto(url)
@@ -33,7 +42,7 @@ async function playing(page, label) {
 
 try {
   const tls = { ignoreHTTPSErrors: !site } // publicado tem que ter certificado válido
-  const pc = await open(fake, site ?? 'https://localhost:5283/', tls)
+  const pc = await open(fake, `${home}app`, tls)
   const camUrl = await pc.locator('#cam').getAttribute('href')
   const obsUrl = await pc.locator('input').inputValue()
   if (site) {
@@ -47,6 +56,7 @@ try {
   const obs = await open(obsBrowser, obsUrl) // abre antes do celular: tem que esperar e conectar sozinho
   const cam = await open(fake, camUrl, tls)
   await cam.locator('#start').waitFor()
+  assert.equal(await cam.locator('#flip').isVisible(), false, 'antes do toque só o botão de ligar')
   await new Promise((r) => setTimeout(r, 3000))
   assert.equal(await cam.evaluate(() => document.querySelector('video').srcObject), null, 'sem toque, câmera desligada')
   assert.equal(await pc.evaluate(() => document.querySelector('video').srcObject), null, 'sem toque, nada chega no PC')
@@ -122,15 +132,32 @@ try {
   await denied.getByText('Permissão da câmera negada').waitFor()
   console.log('ok - permissão negada aparece na tela')
 
-  await denied.goto(`${site ?? 'https://localhost:5283/'}#cam=abc`)
+  await denied.goto(`${home}#cam=abc`)
   await denied.getByText('Link inválido').waitFor()
   console.log('ok - link inválido aparece na tela')
 
-  const english = await open(obsBrowser, site ?? 'https://localhost:5283/', { ...tls, locale: 'en-US' })
-  await english.getByText('How to pair').waitFor()
+  const english = await open(obsBrowser, home, { ...tls, locale: 'en-US' })
+  await english.getByRole('heading', { name: 'No webcam? Use the phone sitting in your drawer.' }).waitFor()
+  assert.equal(await english.locator('#qr').count(), 0, 'página inicial não tem QR')
+  // tema: segue o sistema, o botão troca e a escolha fica salva
+  const theme = () => english.evaluate(() => document.documentElement.dataset.theme)
+  await english.emulateMedia({ colorScheme: 'dark' })
+  await english.waitForFunction(() => document.documentElement.dataset.theme === 'dark')
+  await english.locator('[data-theme-toggle]').click()
+  assert.equal(await theme(), 'light')
+  await english.reload()
+  assert.equal(await theme(), 'light')
+  assert.equal(await obs.evaluate(() => document.documentElement.dataset.theme), undefined, 'OBS segue transparente')
   await english.locator('#lang').click()
-  await english.getByText('Como parear').waitFor()
-  console.log('ok - instruções em inglês e português')
+  await english.getByRole('heading', { name: 'Não tem webcam? Use o celular parado na gaveta.' }).waitFor()
+  assert.ok((await english.locator('a[href="https://github.com/CorreaJhow/gaveta-cam"]').count()) >= 1)
+  await english.locator('a[href="#como"]').first().click()
+  assert.equal(new URL(english.url()).hash, '#como')
+  await english.locator('#use').click()
+  await english.locator('#qr svg').waitFor()
+  assert.equal(new URL(english.url()).pathname, '/app')
+  assert.equal(await english.locator('details[open]').count(), 0, 'texto longo começa recolhido')
+  console.log('ok - página inicial em dois idiomas leva à tela de uso')
 
   if (site) {
     const headers = (await fetch(site)).headers
@@ -139,6 +166,16 @@ try {
     assert.equal(headers.get('referrer-policy'), 'no-referrer')
     assert.equal(headers.get('permissions-policy'), 'camera=(self), microphone=()')
     console.log('ok - cabeçalhos de segurança')
+
+    // query e fragmento têm que sair do que é contado
+    await english.goto(`${home}app?segredo=1#outro`)
+    await english.waitForTimeout(4000)
+    const views = counted.filter((r) => r.text.includes('/view'))
+    assert.ok(views.length >= 2, 'visitas sendo contadas')
+    assert.deepEqual(counted.filter((r) => /gvc-|segredo|#outro/.test(r.text.slice(r.text.indexOf(' ')))), [], 'corpo sem ID, query ou fragmento')
+    assert.deepEqual(counted.filter((r) => r.text.includes('gvc-')), [])
+    assert.deepEqual(counted.filter((r) => /#(cam|obs)=/.test(r.from)), [], 'câmera e OBS não são medidos')
+    console.log(`ok - analytics: ${views.length} visitas, nenhuma com o ID`)
   }
 
   assert.deepEqual(errors, [])

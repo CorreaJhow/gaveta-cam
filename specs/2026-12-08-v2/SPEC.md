@@ -13,6 +13,8 @@
 - [x] Aviso de privacidade e limitações
 - [x] Português e inglês
 - [x] Publicado na Vercel
+- [x] Página inicial em `/`, tela de uso em `/app`, tema claro e escuro (pedido em 08/12/2026)
+- [x] Visitas contadas (Vercel Web Analytics) sem nunca enviar o ID de pareamento
 - [x] Toque exigido a cada abertura do link, QR/links ocultos com vídeo, chamada só do ID pareado, cabeçalhos de segurança
 
 ## Caminho da câmera virtual

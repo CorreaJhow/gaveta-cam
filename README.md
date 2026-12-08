@@ -8,6 +8,8 @@
 
 **Try it: https://gaveta-cam.vercel.app**
 
+<p align="center"><img src="docs/landing-en.png" width="94%" alt="Home page: No webcam? Use the phone sitting in your drawer, with a Use it now button"></p>
+
 <p align="center">
   <img src="docs/pc-en.png" width="68%" alt="PC page showing the phone video, with rotate, mirror and new link buttons">
   <img src="docs/phone-en.png" width="25%" alt="Phone page streaming, with rotate, mirror and switch camera buttons">
@@ -16,7 +18,7 @@
 
 ## Use it
 
-1. On the PC, open https://gaveta-cam.vercel.app.
+1. On the PC, open https://gaveta-cam.vercel.app and click **Use it now** (or go straight to [/app](https://gaveta-cam.vercel.app/app)).
 2. Scan the QR code with the phone and tap **Start camera**.
 3. The video shows up on the PC. Keep the phone screen on, ideally in landscape.
 
@@ -33,7 +35,7 @@
 - Keeps the phone screen on where the browser supports Wake Lock, and warns where it does not.
 - Hides the QR code and links once video arrives, so they do not leak in a screen share.
 - **Generate new link** invalidates the previous one.
-- Interface in English and Portuguese.
+- Interface in English and Portuguese, light and dark (follows the system, with a toggle).
 
 ## How it works
 
@@ -55,6 +57,8 @@ A static site with no backend of its own. Each viewer gets its own video call, s
 - Video is encrypted (DTLS-SRTP) and the site does not record it. The host (Vercel) logs requests like any website.
 - When you replace a link, the connected phone is told to turn the old one off. If it was not connected at that moment, close the old page on it.
 
+- The home page and the PC screen (`/app`) count visits anonymously with Vercel Web Analytics (no cookies). The camera and OBS screens do not load it, and URLs are sent without query or fragment, so the pairing ID is not included.
+
 ## Limitations
 
 - Video only, no audio. Internet is required, even on the same network.
@@ -62,7 +66,21 @@ A static site with no backend of its own. Each viewer gets its own video call, s
 - The phone page must stay open, in the foreground, with the screen on.
 - Using it as a system webcam requires OBS for now.
 
-**What has been tested:** the automated end-to-end test runs in desktop Chrome with a fake camera (pairing, both viewers, reconnection, rotate/mirror, link replacement, security headers). It does not cover real phones: iPhone/Safari, Android models, actual front/back switching and Wake Lock are not verified yet. Reports are welcome in the issues.
+**What has been tested**
+
+- On real hardware: iPhone 16 with OBS and Google Meet in Chrome on the PC.
+- Not tested yet: iPhone X and Android phones.
+- In Opera GX, a "camera in use" message showed up before the browser was restarted. Restarting is not confirmed as the fix yet.
+- The automated end-to-end test runs in desktop Chrome with a fake camera (pairing, both viewers, reconnection, rotate/mirror, link replacement); against a published site it also checks the security headers. It does not cover real phones.
+
+## Roadmap
+
+- **Next: Windows app** with its own virtual camera, so Meet/Zoom work **without OBS**. Not started; plan in [specs/2026-12-08-v2/SPEC.md](specs/2026-12-08-v2/SPEC.md) (in Portuguese).
+- Tests on iPhone X and Android.
+
+## Contributing
+
+gaveta-cam is open source (MIT) and contributions are welcome: reports from your phone, ideas and pull requests. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [GitHub repository](https://github.com/CorreaJhow/gaveta-cam).
 
 ## Development
 
@@ -80,11 +98,11 @@ npm test        # end-to-end; needs internet and Chrome (or BROWSER=msedge)
 Local testing with a phone: both on the same network, accept the self-signed certificate warning on each device. The OBS link in development is `http://127.0.0.1:5184/...` (same PC only), because the OBS browser rejects self-signed certificates. If the QR code has the wrong IP, set `LAN_IP=192.168.x.x`. If the phone cannot open the page, allow Node.js in the firewall.
 
 ```
-src/          site: PC page, phone page, viewer, texts
+src/          site: home page, PC page, phone page, viewer, texts
 test/         end-to-end test
 specs/        scope and acceptance criteria
 docs/         README images
-vercel.json   security headers
+vercel.json   security headers and the /app route
 ```
 
 Stack: Vite, Tailwind CSS, PeerJS, qrcode-generator.

@@ -1,6 +1,7 @@
 import { Peer } from 'peerjs'
 import { peerError } from './errors.js'
 import { otherLanguage, switchLanguage, t } from './i18n.js'
+import { themeButton } from './theme.js'
 import { VIEW_BOX, VIEW_VIDEO, applyView, parseView } from './view.js'
 
 function cameraError(err) {
@@ -14,18 +15,20 @@ function cameraError(err) {
 export function phone(app, id) {
   app.innerHTML = `
     <main class="flex h-dvh flex-col gap-2 p-3">
-      <p role="status" class="text-center">${t(t('Abrindo a câmera…', 'Opening the camera…'), 'Opening the camera…')}</p>
-      <p role="alert" class="rounded bg-red-900 p-2 text-sm empty:hidden"></p>
-      <p id="wake" class="rounded bg-amber-900 p-2 text-sm empty:hidden"></p>
-      <div class="${VIEW_BOX} min-h-0 flex-1"><video class="${VIEW_VIDEO}" autoplay muted playsinline></video></div>
+      <p role="status" class="text-center text-lg">${t('Abrindo a câmera…', 'Opening the camera…')}</p>
+      <p role="alert" class="rounded bg-red-900 p-2 text-sm text-white empty:hidden"></p>
+      <p id="wake" class="rounded bg-amber-900 p-2 text-sm text-white empty:hidden"></p>
+      <div class="${VIEW_BOX} min-h-0 flex-1 rounded-2xl bg-ink"><video class="${VIEW_VIDEO}" autoplay muted playsinline></video></div>
+      <div id="controls" class="flex flex-col gap-2" hidden>
       <div class="flex gap-2">
-        <button id="rotate" class="flex-1 rounded border border-neutral-500 p-3 text-lg">${t('Girar 90°', 'Rotate 90°')}</button>
-        <button id="mirror" class="flex-1 rounded border border-neutral-500 p-3 text-lg aria-pressed:bg-neutral-600" aria-pressed="false">${t('Espelhar', 'Mirror')}</button>
+        <button id="rotate" class="flex-1 rounded-xl border-2 border-line bg-surface p-3 text-lg">${t('Girar 90°', 'Rotate 90°')}</button>
+        <button id="mirror" class="flex-1 rounded-xl border-2 border-line bg-surface p-3 text-lg aria-pressed:border-accent aria-pressed:bg-soft" aria-pressed="false">${t('Espelhar', 'Mirror')}</button>
       </div>
-      <button id="flip" class="rounded bg-neutral-100 p-4 text-lg text-black disabled:opacity-40" disabled>${t('Trocar câmera (frente/trás)', 'Switch camera (front/back)')}</button>
-      <button id="start" class="rounded bg-emerald-400 p-4 text-lg font-semibold text-black" hidden>${t('Ligar câmera', 'Start camera')}</button>
-      <button id="retry" class="rounded bg-neutral-100 p-4 text-lg text-black" hidden>${t('Tentar de novo', 'Try again')}</button>
-      <a id="lang" href="" class="self-center text-xs text-neutral-500 underline">${otherLanguage}</a>
+      <button id="flip" class="rounded-xl bg-btn p-4 text-lg font-semibold text-btn-fg disabled:opacity-40" disabled>${t('Trocar câmera (frente/trás)', 'Switch camera (front/back)')}</button>
+      </div>
+      <button id="start" class="rounded-xl bg-btn p-7 text-2xl font-black text-btn-fg" hidden>${t('Ligar câmera', 'Start camera')}</button>
+      <button id="retry" class="rounded-xl bg-btn p-4 text-lg font-semibold text-btn-fg" hidden>${t('Tentar de novo', 'Try again')}</button>
+      <div class="flex justify-center gap-5 text-xs text-muted">${themeButton()}<a id="lang" href="" class="underline">${otherLanguage}</a></div>
     </main>`
   const $ = (s) => app.querySelector(s)
   const video = $('video')
@@ -96,6 +99,7 @@ export function phone(app, id) {
       alertBox('')
       $('#retry').hidden = true
       $('#flip').disabled = false
+      $('#controls').hidden = false
       if (!peer) connect()
       showViewers()
     } catch (err) {
@@ -191,7 +195,7 @@ export function phone(app, id) {
   $('#start').onclick = () => {
     sessionStorage.setItem(approvedKey, '1')
     $('#start').hidden = true
-    status('Abrindo a câmera…')
+    status(t('Abrindo a câmera…', 'Opening the camera…'))
     startCamera()
   }
 }
