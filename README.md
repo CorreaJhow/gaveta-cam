@@ -51,7 +51,7 @@ The camera uses the DirectShow filter from [UnityCapture](https://github.com/sch
 
 ## What it does
 
-- Front or back camera, rotate in 90° steps, mirror. Rotation and mirroring also apply to the OBS link and survive reloads.
+- Front or back camera, rotate in 90° steps, mirror, 720p or 1080p. Rotation and mirroring also apply to the OBS link and survive reloads.
 - Reconnects on its own after drops and page reloads.
 - Keeps the phone screen on where the browser supports Wake Lock, and warns where it does not.
 - Hides the QR code and links once video arrives, so they do not leak in a screen share.
