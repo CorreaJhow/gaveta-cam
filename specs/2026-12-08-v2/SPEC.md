@@ -3,10 +3,17 @@
 **Objetivo:** usar o celular como câmera "Gaveta Cam" no Meet/Zoom sem OBS, mantendo o site aberto a outras pessoas.
 
 ## Critérios de aceite — app (`app/`)
-- [ ] Prova: "Gaveta Cam" aparece no Chrome e recebe quadros de teste (pendente: registrar o filtro pede administrador/UAC)
-- [ ] App abre, mostra o QR e recebe o vídeo do celular (mesmo site e protocolo)
-- [ ] "Gaveta Cam" funciona em Meet, Zoom, Opera GX e Chrome
-- [ ] Girar e espelhar valem na câmera virtual
+- [x] Prova: "Gaveta Cam" aparece no Chrome e recebe quadros de teste (`node test/app.mjs`)
+- [x] App abre, mostra o QR e recebe o vídeo (`node test/app.mjs celular`, celular falso)
+- [x] Girar e espelhar valem na câmera virtual; segue enviando minimizado
+- [x] Instalar e remover por script, com atalho (`app/instalar.ps1`)
+- [ ] "Gaveta Cam" funciona em Meet, Zoom, Opera GX e Chrome com celular de verdade (Chrome e Opera GX já enxergam a câmera)
+
+## Falta
+- Testar Zoom e Android.
+- Conferir no Meet se a qualidade melhorou.
+
+Publicado em 08/12/2026 (v2.0.0). Testado de verdade: iPhone X + app + Meet no Opera GX.
 
 ## Critérios de aceite — site
 - [x] Como parear, uso com OBS no Meet e "câmera em uso: reinicie o navegador"
@@ -30,14 +37,4 @@ Riscos: DLL sem atualização desde 2023; aceitação pelo Meet/Zoom só se conf
 Áudio, instalador, filtro de 32 bits.
 
 ## Dúvidas
-- Registrar a DLL? Comando ainda não testado (PowerShell, confere o hash e abre um UAC):
-
-```powershell
-$d = "$env:LOCALAPPDATA\gaveta-cam"; New-Item -ItemType Directory -Force $d | Out-Null
-$dll = "$d\UnityCaptureFilter64.dll"
-curl.exe -sL -o $dll https://raw.githubusercontent.com/schellingb/UnityCapture/3ed54c325e0ad71afcf4f246c07e5e17b3d7f2d2/Install/UnityCaptureFilter64.dll
-if ((Get-FileHash $dll).Hash -ne '72812F5363D8ECB45632253F8C8C888844B1B62E27616F3C8CC21064CCDE25E5') { throw 'hash diferente' }
-Start-Process regsvr32 -Verb RunAs -Wait -ArgumentList "`"$dll`" `"/i:UnityCaptureName=Gaveta Cam`""
-```
-
-Remover: `Start-Process regsvr32 -Verb RunAs -ArgumentList "/u `"$env:LOCALAPPDATA\gaveta-cam\UnityCaptureFilter64.dll`""`
+Nenhuma. DLL registrada em 08/12/2026.

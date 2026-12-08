@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" width="220" alt="Gaveta Cam"></p>
+
 <p align="center"><img src="docs/hero.svg" width="100%" alt="gaveta-cam: a phone in a drawer sending video to a computer"></p>
 
 <p align="center"><b>English</b> · <a href="README.pt-BR.md">Português</a></p>
@@ -22,7 +24,27 @@
 2. Scan the QR code with the phone and tap **Start camera**.
 3. The video shows up on the PC. Keep the phone screen on, ideally in landscape.
 
-### As a webcam in Meet, Zoom, etc. (needs OBS)
+### As a Windows webcam, without OBS (app, experimental)
+
+Requires 64-bit Windows 10 or 11.
+
+1. Download [GavetaCam-win-x64.zip](https://github.com/CorreaJhow/gaveta-cam/releases/latest/download/GavetaCam-win-x64.zip).
+2. Extract the zip (right click → *Extract all*).
+3. Double-click **instalar.cmd** and accept the administrator prompt. The app is not signed: if Windows warns you, click *More info* → *Run anyway*.
+4. Open **Gaveta Cam** from the desktop, scan the QR code with your phone and pick **Gaveta Cam** in your call. You can minimize the app, but do not close it.
+5. In Meet, under *Settings* → *Video*, set the send resolution to high definition.
+
+To uninstall, double-click **remover.cmd**.
+
+To build from source (requires the [.NET 10 SDK](https://dotnet.microsoft.com/download)), from a clone of this repository:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File appinstalar.ps1
+```
+
+The camera uses the DirectShow filter from [UnityCapture](https://github.com/schellingb/UnityCapture) (MIT), downloaded from a pinned commit and checked by hash.
+
+### As a webcam with OBS
 
 1. In [OBS Studio](https://obsproject.com): *Sources* → *+* → *Browser*, paste the **OBS link** from the PC page, 1280 × 720.
 2. *Start Virtual Camera*.
@@ -64,19 +86,20 @@ A static site with no backend of its own. Each viewer gets its own video call, s
 - Video only, no audio. Internet is required, even on the same network.
 - Keep both devices on the same network. PeerJS 1.5 ships with Google's STUN server and PeerJS TURN relays configured (a relayed stream would stay encrypted), but the TURN hostnames did not resolve when checked on 2026-12-08, so across different or restrictive networks it may not connect.
 - The phone page must stay open, in the foreground, with the screen on.
-- Using it as a system webcam requires OBS for now.
+- Without OBS, the system webcam exists on Windows only (app above), at 1280 × 720 and without audio.
 
 **What has been tested**
 
 - On real hardware: iPhone 16 with OBS and Google Meet in Chrome on the PC.
-- Not tested yet: iPhone X and Android phones.
+- Windows app: automated test with a fake phone, reading "Gaveta Cam" in Chrome (video, rotate, mirror, minimized app); the camera also shows up in Opera GX. On real hardware: iPhone X with Meet in Opera GX. Zoom not yet.
+- Not tested yet: Android phones.
 - In Opera GX, a "camera in use" message showed up before the browser was restarted. Restarting is not confirmed as the fix yet.
 - The automated end-to-end test runs in desktop Chrome with a fake camera (pairing, both viewers, reconnection, rotate/mirror, link replacement); against a published site it also checks the security headers. It does not cover real phones.
 
 ## Roadmap
 
-- **Next: Windows app** with its own virtual camera, so Meet/Zoom work **without OBS**. Not started; plan in [specs/2026-12-08-v2/SPEC.md](specs/2026-12-08-v2/SPEC.md) (in Portuguese).
-- Tests on iPhone X and Android.
+- **Windows app:** validate in Zoom ([spec](specs/2026-12-08-v2/SPEC.md), in Portuguese).
+- Tests on Android.
 
 ## Contributing
 

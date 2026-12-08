@@ -1,22 +1,6 @@
-import { REPO, details, external, limitItems, list, privacyItems } from './help.js'
+import { DOWNLOAD, REPO, details, external, limitItems, list, privacyItems } from './help.js'
 import { otherLanguage, switchLanguage, t } from './i18n.js'
 import { themeButton } from './theme.js'
-
-const art = () => `
-  <svg viewBox="600 40 560 260" class="w-full" role="img" aria-label="${t('Um celular saindo da gaveta manda vídeo para o computador', 'A phone coming out of a drawer sends video to a computer')}">
-    <g stroke="#0b0f14" stroke-width="5" stroke-linejoin="round" fill="#fff">
-      <rect x="668" y="62" width="92" height="170" rx="16"/>
-      <circle cx="714" cy="92" r="9" fill="#2f5bff" stroke="none"/>
-      <path d="M620 196h188v86H620z"/>
-      <path d="M690 232h48"/>
-    </g>
-    <path class="sinal" d="M778 100C830 62 868 62 912 92" fill="none" stroke="#d4f53c" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 18"/>
-    <g stroke="#fff" stroke-width="5" stroke-linejoin="round" fill="#0b0f14">
-      <rect x="920" y="88" width="216" height="142" rx="10"/>
-      <path d="M1002 230l-10 40h72l-10-40M968 282h120" fill="none"/>
-      <path d="M1008 134v50l42-25z" fill="#d4f53c" stroke="none"/>
-    </g>
-  </svg>`
 
 const wrap = 'mx-auto max-w-5xl px-4'
 const title = 'text-3xl font-black tracking-tight md:text-4xl'
@@ -28,7 +12,7 @@ export function landing(app) {
   const steps = [
     [t('Abra no PC', 'Open it on the PC'), t('Clique em "Usar agora". Um QR code aparece na tela.', 'Click "Use it now". A QR code shows up.')],
     [t('Escaneie com o celular', 'Scan it with the phone'), t('Na mesma rede Wi-Fi. Toque em "Ligar câmera" e permita o acesso.', 'On the same Wi-Fi network. Tap "Start camera" and allow access.')],
-    [t('Pronto: o vídeo está no PC', 'Done: the video is on the PC'), t('Para aparecer no Meet ou Zoom, é opcional usar o OBS (gratuito).', 'To show up in Meet or Zoom, you can optionally use OBS (free).')],
+    [t('Pronto: o vídeo está no PC', 'Done: the video is on the PC'), t('Para aparecer na chamada, use o app para Windows ou o OBS.', 'To show up in a call, use the Windows app or OBS.')],
   ]
   const features = [
     [t('Frontal ou traseira', 'Front or back camera'), t('Troque no próprio celular.', 'Switch right on the phone.')],
@@ -40,9 +24,9 @@ export function landing(app) {
   ]
   const faq = [
     [t('Preciso instalar um app no celular?', 'Do I need an app on the phone?'), t('Não. Ele usa o navegador do celular.', 'No. It uses the phone browser.')],
-    [t('Funciona no Meet e no Zoom?', 'Does it work in Meet and Zoom?'), t('Com o OBS e a Câmera Virtual dele. O teste de verdade foi no Google Meet, no Chrome.', 'With OBS and its Virtual Camera. The real-world test was in Google Meet, on Chrome.')],
+    [t('Funciona no Meet e no Zoom?', 'Does it work in Meet and Zoom?'), t('Sim, com o app para Windows ou com o OBS. O Google Meet foi testado de verdade; o Zoom ainda não.', 'Yes, with the Windows app or with OBS. Google Meet was tested for real; Zoom not yet.')],
     [t('Funciona no 4G ou em outra rede?', 'Does it work on mobile data or another network?'), t('Pode não conectar. Use os dois na mesma rede.', 'It may not connect. Keep both on the same network.')],
-    [t('Em quais celulares foi testado?', 'Which phones has it been tested on?'), t('Em aparelho de verdade, no iPhone 16. iPhone X e Android ainda não foram testados.', 'On real hardware, an iPhone 16. iPhone X and Android have not been tested yet.')],
+    [t('Em quais celulares foi testado?', 'Which phones has it been tested on?'), t('Em aparelho de verdade, no iPhone 16 e no iPhone X. Android ainda não foi testado.', 'On real hardware, an iPhone 16 and an iPhone X. Android has not been tested yet.')],
     [t('O som vai junto?', 'Does it send audio?'), t('Não, só vídeo.', 'No, video only.')],
     [t('É grátis?', 'Is it free?'), t('Sim, e o código é aberto (MIT).', 'Yes, and it is open source (MIT).')],
     [t('Apareceu "câmera em uso". E agora?', 'It says "camera in use". Now what?'), t('Tente fechar o navegador por completo e abrir de novo.', 'Try quitting the browser completely and opening it again.')],
@@ -51,7 +35,8 @@ export function landing(app) {
   app.innerHTML = `
     <header>
       <nav class="${wrap} flex flex-wrap items-center gap-x-3 gap-y-2 py-4 sm:gap-x-5 text-sm font-semibold">
-        <span class="mr-auto font-mono text-lg font-bold">gaveta-cam</span>
+        <span class="mr-auto flex items-center gap-2 font-mono text-lg font-bold"><img src="/favicon.png" alt="" class="size-8 rounded-lg">gaveta-cam</span>
+        <a class="hidden sm:block" href="#baixar">${t('Baixar', 'Download')}</a>
         <a class="hidden sm:block" href="#como">${t('Como funciona', 'How it works')}</a>
         <a class="hidden sm:block" href="#perguntas">${t('Perguntas', 'FAQ')}</a>
         ${external(REPO, 'GitHub', '')}
@@ -67,11 +52,24 @@ export function landing(app) {
             <p class="mt-4 max-w-md text-lg">${t('Ele vira a câmera do PC, direto no navegador. Sem instalar app, sem conta.', 'It becomes your PC camera, right in the browser. No app to install, no account.')}</p>
             <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
               <a id="use" class="${onBrand}" href="/app">${t('Usar agora', 'Use it now')}</a>
-              <a class="font-semibold underline" href="#como">${t('Ver como funciona', 'See how it works')}</a>
+              <a class="font-semibold underline" href="#baixar">${t('Baixar o app para Windows', 'Download the Windows app')}</a>
             </div>
           </div>
-          ${art()}
+          <img src="/logo.png" width="512" height="512" alt="Gaveta Cam" class="mx-auto w-full max-w-sm rounded-3xl border border-white/20">
         </div>
+      </section>
+
+      <section id="baixar" class="${wrap} pt-16">
+        <p class="inline-block rounded-full bg-navy px-3 py-1 font-mono text-sm font-bold text-lime uppercase">${t('Novo', 'New')}</p>
+        <h2 class="${title} mt-4">${t('App para Windows, sem precisar do OBS', 'Windows app, no OBS needed')}</h2>
+        <p class="mt-3 max-w-2xl text-muted">${t('O celular aparece como a câmera "Gaveta Cam" no Meet. Windows 10 ou 11, 64 bits.', 'Your phone shows up as the "Gaveta Cam" camera in Meet. 64-bit Windows 10 or 11.')}</p>
+        ${list('ol', [
+          t('Baixe o zip no botão abaixo e extraia (botão direito → <b>Extrair tudo</b>).', 'Download the zip below and extract it (right click → <b>Extract all</b>).'),
+          t('Dê dois cliques em <b>instalar.cmd</b> e aceite o pedido de administrador. O app não é assinado: se o Windows avisar, clique em <b>Mais informações</b> → <b>Executar assim mesmo</b>.', 'Double-click <b>instalar.cmd</b> and accept the administrator prompt. The app is not signed: if Windows warns you, click <b>More info</b> → <b>Run anyway</b>.'),
+          t('Abra o <b>Gaveta Cam</b> pela área de trabalho e leia o QR code com o celular.', 'Open <b>Gaveta Cam</b> from the desktop and scan the QR code with your phone.'),
+          t('Na chamada, escolha a câmera <b>Gaveta Cam</b>. Pode minimizar o app, mas não feche.', 'In the call, pick the <b>Gaveta Cam</b> camera. You can minimize the app, but do not close it.'),
+        ])}
+        <a class="${primary} mt-8" href="${DOWNLOAD}">${t('Baixar para Windows (48 MB)', 'Download for Windows (48 MB)')}</a>
       </section>
 
       <section id="como" class="${wrap} py-16">
@@ -100,10 +98,11 @@ export function landing(app) {
         ${faq.map(([q, a]) => details(q, `<p class="mt-2 max-w-2xl text-muted">${a}</p>`)).join('')}
       </section>
 
-      <section class="${wrap}">
+      <section class="${wrap} pb-16">
         <div class="brand rounded-3xl px-6 py-12 md:px-12">
           <h2 class="${title}">${t('Código aberto (MIT)', 'Open source (MIT)')}</h2>
           <p class="mt-3 max-w-2xl text-lg">${t('Contribuições são bem-vindas: conte como foi no seu celular, sugira uma ideia ou mande um pull request.', 'Contributions are welcome: tell us how it went on your phone, suggest an idea or send a pull request.')}</p>
+          <p class="mt-3 text-lg font-bold">${t('Obrigado a quem está testando e contribuindo!', 'Thanks to everyone testing and contributing!')}</p>
           <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
             ${external(REPO, t('Ver no GitHub', 'View on GitHub'), onBrand)}
             ${external(`${REPO}/blob/main/CONTRIBUTING.md`, t('Como contribuir', 'How to contribute'))}
@@ -111,12 +110,6 @@ export function landing(app) {
         </div>
       </section>
 
-      <section class="${wrap} py-16">
-        <p class="inline-block rounded-full bg-navy px-3 py-1 text-lime font-mono text-sm font-bold uppercase">${t('Em breve', 'Coming soon')}</p>
-        <h2 class="${title} mt-4">${t('App para Windows, sem precisar do OBS', 'A Windows app, no OBS needed')}</h2>
-        <p class="mt-3 max-w-2xl text-muted">${t('A próxima etapa é um app com câmera virtual própria. Ele ainda não existe: hoje, para usar no Meet ou Zoom, o caminho é o OBS.', 'The next step is an app with its own virtual camera. It does not exist yet: today, OBS is the way into Meet or Zoom.')}</p>
-        <a class="${primary} mt-8" href="/app">${t('Usar agora', 'Use it now')}</a>
-      </section>
     </main>
     <footer class="${wrap} border-t border-line py-6 text-sm text-muted">gaveta-cam · ${external(`${REPO}/blob/main/LICENSE`, 'MIT', 'underline')} © Jhonatas Correa</footer>`
 

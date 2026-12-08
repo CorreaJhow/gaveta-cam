@@ -1,7 +1,7 @@
 # Handoff — 08/12/2026
 
-**Pronto:** site no ar (https://gaveta-cam.vercel.app). Testado de verdade em iPhone 16 com OBS e Google Meet (Chrome).
+**Publicado:** site com logo e download, app Windows v2.0.0 em GitHub Releases.
 
-**Próxima etapa:** app Windows com câmera virtual, sem OBS. Plano e critérios em [specs/2026-12-08-v2/SPEC.md](specs/2026-12-08-v2/SPEC.md). Não começou; a DLL não foi registrada (pede decisão e administrador).
+**Nova versão do app:** `app/empacotar.ps1` e anexar `dist/GavetaCam-win-x64.zip` numa Release.
 
-**Também falta:** testar em iPhone X e Android; confirmar se reiniciar o Opera GX resolve o "câmera em uso".
+**Falta:** lista em [specs/2026-12-08-v2/SPEC.md](specs/2026-12-08-v2/SPEC.md).

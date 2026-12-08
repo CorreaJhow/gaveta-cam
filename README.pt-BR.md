@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" width="220" alt="Gaveta Cam"></p>
+
 <p align="center"><img src="docs/hero.svg" width="100%" alt="gaveta-cam: um celular na gaveta mandando vídeo para o computador"></p>
 
 <p align="center"><a href="README.md">English</a> · <b>Português</b></p>
@@ -22,7 +24,27 @@
 2. Escaneie o QR code com o celular e toque em **Ligar câmera**.
 3. O vídeo aparece no PC. Deixe a tela do celular ligada, de preferência deitado.
 
-### Como webcam no Meet, Zoom etc. (precisa do OBS)
+### Como webcam no Windows, sem OBS (app, experimental)
+
+Precisa de Windows 10 ou 11, 64 bits.
+
+1. Baixe o [GavetaCam-win-x64.zip](https://github.com/CorreaJhow/gaveta-cam/releases/latest/download/GavetaCam-win-x64.zip).
+2. Extraia o zip (botão direito → *Extrair tudo*).
+3. Dê dois cliques em **instalar.cmd** e aceite o pedido de administrador. O app não é assinado: se o Windows avisar, clique em *Mais informações* → *Executar assim mesmo*.
+4. Abra o **Gaveta Cam** pela área de trabalho, leia o QR code com o celular e escolha **Gaveta Cam** na chamada. Pode minimizar o app, mas não feche.
+5. No Meet, em *Configurações* → *Vídeo*, deixe a resolução de envio em alta definição.
+
+Para remover: dois cliques em **remover.cmd**.
+
+Para compilar do código (precisa do [.NET 10 SDK](https://dotnet.microsoft.com/download)), em um clone deste repositório:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File appinstalar.ps1
+```
+
+A câmera usa o filtro DirectShow do [UnityCapture](https://github.com/schellingb/UnityCapture) (MIT), baixado de um commit fixo e conferido por hash.
+
+### Como webcam com o OBS
 
 1. No [OBS Studio](https://obsproject.com): *Fontes* → *+* → *Navegador*, cole o **link do OBS** da página do PC, 1280 × 720.
 2. *Iniciar Câmera Virtual*.
@@ -64,19 +86,20 @@ celular (dono do ID aleatório) ──vídeo WebRTC──▶ página do PC
 - Só vídeo, sem áudio. Precisa de internet, mesmo na mesma rede.
 - Use os dois aparelhos na mesma rede. O PeerJS 1.5 já vem com o STUN do Google e relays TURN do PeerJS configurados (um vídeo retransmitido continuaria cifrado), mas os nomes dos servidores TURN não resolviam em 08/12/2026, então em redes diferentes ou restritas pode não conectar.
 - A página do celular precisa ficar aberta, em primeiro plano e com a tela ligada.
-- Para usar como webcam do sistema, por enquanto precisa do OBS.
+- Sem o OBS, a webcam do sistema só existe no Windows (app acima), em 1280 × 720 e sem áudio.
 
 **O que foi testado**
 
 - Em aparelho de verdade: iPhone 16, com OBS e Google Meet no Chrome do PC.
-- Ainda não testados: iPhone X e celulares Android.
+- App Windows: teste automático com celular falso, lendo a "Gaveta Cam" no Chrome (vídeo, girar, espelhar, app minimizado); a câmera também aparece no Opera GX. Com celular de verdade: iPhone X e Meet no Opera GX. Zoom ainda não.
+- Ainda não testados: celulares Android.
 - No Opera GX apareceu "câmera em uso" antes de reiniciar o navegador. O reinício ainda não está confirmado como solução.
 - O teste automático de ponta a ponta roda no Chrome de desktop com câmera falsa (pareamento, os dois visores, reconexão, girar/espelhar, troca de link); contra um site publicado também confere os cabeçalhos de segurança. Ele não cobre celular de verdade.
 
 ## Roadmap
 
-- **Próxima etapa: app Windows** com câmera virtual própria, para usar no Meet/Zoom **sem OBS**. Não começou; o plano está em [specs/2026-12-08-v2/SPEC.md](specs/2026-12-08-v2/SPEC.md).
-- Testes em iPhone X e Android.
+- **App Windows:** validar no Zoom ([spec](specs/2026-12-08-v2/SPEC.md)).
+- Testes em Android.
 
 ## Contribuir
 

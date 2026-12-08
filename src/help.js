@@ -1,6 +1,7 @@
 import { t } from './i18n.js'
 
 export const REPO = 'https://github.com/CorreaJhow/gaveta-cam'
+export const DOWNLOAD = `${REPO}/releases/latest/download/GavetaCam-win-x64.zip`
 export const external = (href, text, cls = 'font-semibold underline') => `<a class="${cls}" href="${href}" target="_blank" rel="noreferrer">${text}</a>`
 
 // só texto fixo do app: pode ir como HTML

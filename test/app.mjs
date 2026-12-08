@@ -1,0 +1,139 @@
+// App Windows de ponta a ponta. Precisa do filtro "Gaveta Cam" registrado, do app compilado e de internet.
+// node test/app.mjs           -> prova da câmera com quadros de teste
+// node test/app.mjs celular   -> app + celular falso + um "Meet" lendo a câmera virtual
+import assert from 'node:assert/strict'
+import { execFileSync, spawn } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright'
+
+const exe = fileURLToPath(new URL('../app/bin/Release/net10.0-windows/GavetaCam.exe', import.meta.url))
+const phone = process.argv[2] === 'celular'
+const app = spawn(exe, phone ? [] : ['--teste'], {
+  env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9339' },
+})
+// NAVEGADOR=caminho/do/opera.exe troca só o "Meet" (o celular falso continua no Chrome)
+const launch = (...args) => chromium.launch({ channel: process.env.BROWSER || 'chrome', args })
+const launchMeet = (...args) => (process.env.NAVEGADOR ? chromium.launch({ executablePath: process.env.NAVEGADOR, headless: false, args }) : launch(...args))
+const browsers = []
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+
+// outro navegador abre a câmera virtual como o Meet faria
+async function meet() {
+  const browser = await launchMeet('--use-fake-ui-for-media-stream')
+  browsers.push(browser)
+  const page = await browser.newPage()
+  await page.route('https://meet.test/', (r) => r.fulfill({ contentType: 'text/html', body: '<video muted autoplay></video>' }))
+  await page.goto('https://meet.test/')
+  const labels = await page.evaluate(async () => {
+    ;(await navigator.mediaDevices.getUserMedia({ video: true })).getTracks().forEach((t) => t.stop())
+    return (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput').map((d) => d.label)
+  })
+  assert.ok(labels.some((l) => l.startsWith('Gaveta Cam')), `câmeras: ${labels}`)
+  await page.evaluate(async () => {
+    const device = (await navigator.mediaDevices.enumerateDevices()).find((d) => d.label.startsWith('Gaveta Cam'))
+    const video = document.querySelector('video')
+    video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: device.deviceId }, width: 1280, height: 720 } })
+    await video.play()
+  })
+  return page
+}
+
+// cores em pontos do quadro (frações de largura e altura)
+const sample = (page, points) =>
+  page.evaluate((points) => {
+    const video = document.querySelector('video')
+    const canvas = new OffscreenCanvas(video.videoWidth, video.videoHeight)
+    const ctx = canvas.getContext('2d')
+    ctx.drawImage(video, 0, 0)
+    return points.map(([x, y]) => [...ctx.getImageData(x * (canvas.width - 1), y * (canvas.height - 1), 1, 1).data.slice(0, 3)])
+  }, points)
+
+const shot = (page, name) => process.env.PRINTS && page.screenshot({ path: `${process.env.PRINTS}/${name}.png` })
+
+try {
+  if (!phone) {
+    const page = await meet()
+    await wait(2000)
+    const [top, bottom, left] = await sample(page, [[0.9, 0.1], [0.9, 0.9], [0.05, 0.5]])
+    assert.ok(top[0] > 200 && top[2] < 60, `topo vermelho: ${top}`)
+    assert.ok(bottom[2] > 200 && bottom[0] < 60, `base azul: ${bottom}`)
+    assert.ok(left[1] > 200 && left[0] < 60, `verde à esquerda: ${left}`)
+    await shot(page, 'teste')
+    console.log('ok - "Gaveta Cam" aparece no navegador, com cor e orientação certas')
+  } else {
+    let webview
+    for (let i = 0; !webview; i++) {
+      webview = await chromium.connectOverCDP('http://127.0.0.1:9339').catch(async (e) => {
+        if (i > 20) throw e
+        await wait(500)
+      })
+    }
+    const pc = webview.contexts()[0].pages()[0]
+    const camUrl = await pc.locator('#cam').getAttribute('href', { timeout: 30000 })
+
+    const fake = await launch('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream')
+    browsers.push(fake)
+    const cam = await (await fake.newContext({ locale: 'pt-BR' })).newPage()
+    // câmera do celular: metade esquerda vermelha, direita azul e uma barra branca andando
+    await cam.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const canvas = Object.assign(document.createElement("canvas"), { width: 1280, height: 720 })
+        const ctx = canvas.getContext("2d")
+        let n = 0
+        setInterval(() => {
+          ctx.fillStyle = "#f00"
+          ctx.fillRect(0, 0, 640, 720)
+          ctx.fillStyle = "#00f"
+          ctx.fillRect(640, 0, 640, 720)
+          ctx.fillStyle = "#fff"
+          ctx.fillRect((n += 16) % 1280, 340, 40, 40)
+        }, 33)
+        return canvas.captureStream(30)
+      }
+    })
+    await cam.goto(camUrl)
+    await cam.locator('#start').click()
+    await pc.waitForFunction(() => document.querySelector('video')?.videoWidth > 0, null, { timeout: 40000 })
+
+    const page = await meet()
+    await wait(3000)
+    // espera a câmera virtual mostrar as cores esperadas em dois pontos
+    const colors = async (label, points, expected) => {
+      let got
+      for (let i = 0; i < 40; i++) {
+        got = (await sample(page, points)).map(([r, g, b]) => (r > 180 && b < 80 ? "vermelho" : b > 180 && r < 80 ? "azul" : r + g + b < 60 ? "preto" : "outra"))
+        if (got.join() === expected.join()) return console.log("ok -", label)
+        await wait(500)
+      }
+      assert.fail(label + ": " + got)
+    }
+    const sides = [[0.2, 0.3], [0.8, 0.3]]
+    await colors("vídeo do celular chega na Gaveta Cam", sides, ["vermelho", "azul"])
+    await shot(page, "celular")
+    const bar = Array.from({ length: 40 }, (_, i) => [i / 39, 0.5])
+    const before = await sample(page, bar)
+    await wait(500)
+    assert.notDeepEqual(await sample(page, bar), before, "quadros avançando")
+    // na call o app fica minimizado: os quadros têm que continuar
+    execFileSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", fileURLToPath(new URL("./minimizar.ps1", import.meta.url)), "-Id", String(app.pid)])
+    await wait(5000)
+    const minimized = await sample(page, bar)
+    await wait(500)
+    assert.notDeepEqual(await sample(page, bar), minimized, "quadros com o app minimizado")
+    console.log("ok - segue enviando com o app minimizado")
+    await pc.locator("#mirror").evaluate((b) => b.click())
+    await colors("espelhar vale na câmera virtual", sides, ["azul", "vermelho"])
+    await pc.locator("#mirror").evaluate((b) => b.click())
+    await pc.locator("#rotate").evaluate((b) => b.click())
+    await colors("girar vale na câmera virtual", [[0.5, 0.2], [0.5, 0.8]], ["vermelho", "azul"])
+    await colors("girado fica em pé, com faixas pretas", sides, ["preto", "preto"])
+    await shot(page, "girado")
+    await pc.locator("#rotate").evaluate((b) => b.click())
+    await pc.locator("#rotate").evaluate((b) => b.click())
+    await pc.locator("#rotate").evaluate((b) => b.click()) // volta a 0: a escolha fica salva no celular
+  }
+} finally {
+  await Promise.all(browsers.map((b) => b.close()))
+  app.kill()
+}
+process.exit(0)

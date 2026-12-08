@@ -69,7 +69,7 @@ function desktop() {
   app.innerHTML = `
     <header class="border-b border-line bg-surface">
       <nav class="mx-auto flex max-w-5xl items-center gap-5 p-4 text-sm font-semibold">
-        <a class="mr-auto font-mono text-lg font-bold" href="/">gaveta-cam</a>
+        <a class="mr-auto flex items-center gap-2 font-mono text-lg font-bold" href="/"><img src="/favicon.png" alt="" class="size-8 rounded-lg">gaveta-cam</a>
         ${themeButton()}<button id="lang" class="underline">${otherLanguage}</button>
       </nav>
     </header>
@@ -85,6 +85,7 @@ function desktop() {
           <ol class="flex flex-col gap-6">
             ${step(1, t('Escaneie o QR com o celular', 'Scan the QR code with your phone'), `<p class="mt-1 text-muted">${t('Celular e PC na <b>mesma rede</b> Wi-Fi.', 'Phone and PC on the <b>same Wi-Fi</b> network.')}</p>`)}
             ${step(2, t('Toque em "Ligar câmera"', 'Tap "Start camera"'), `<p class="mt-1 text-muted">${t('Permita o acesso. O vídeo aparece nesta página.', 'Allow access. The video shows up on this page.')}</p>`)}
+            ${window.chrome?.webview ? step(3, t('Na chamada, escolha "Gaveta Cam"', 'In your call, pick "Gaveta Cam"'), `<p class="mt-1 text-muted">${t('Pode minimizar este app, mas não feche.', 'You can minimize this app, but do not close it.')}</p>`) : ''}
             ${step(
               3,
               t('Opcional: usar no Meet ou Zoom', 'Optional: use it in Meet or Zoom'),
@@ -125,6 +126,7 @@ function desktop() {
     </main>`
 
   const $ = (s) => app.querySelector(s)
+  if (window.chrome?.webview) $('ol > li:last-child').hidden = true
   $('#qr').innerHTML = qr.createSvgTag({ scalable: true })
   $('#cam').href = $('#cam').textContent = camUrl
   $('input').value = obsUrl

@@ -110,6 +110,15 @@ export function phone(app, id) {
     busy = false
   }
 
+  // o padrão do WebRTC (uns 2,5 Mbps) borra o 720p; na rede local há banda de sobra
+  async function sharpen(sender) {
+    const params = sender.getParameters()
+    if (!params.encodings?.length) return
+    params.encodings[0].maxBitrate = 8_000_000
+    params.degradationPreference = 'maintain-resolution'
+    await sender.setParameters(params).catch(() => {}) // se o navegador recusar, fica o padrão
+  }
+
   function connect() {
     peer = new Peer(id)
     peer.on('open', () => {
@@ -138,6 +147,7 @@ export function phone(app, id) {
         setTimeout(() => peer.destroy(), 500) // dá tempo da confirmação sair
       })
       call.peerConnection.addEventListener('connectionstatechange', () => {
+        if (call.peerConnection?.connectionState === 'connected') sharpen(call.peerConnection.getSenders()[0])
         if (['failed', 'closed'].includes(call.peerConnection?.connectionState ?? 'closed')) drop()
       })
       showViewers()
