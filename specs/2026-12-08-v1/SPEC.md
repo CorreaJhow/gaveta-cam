@@ -14,6 +14,7 @@ Escopo definido no pedido de 08/12/2026.
 - [x] `npm run dev` em HTTPS na rede local, QR com o IP da rede
 - [x] Botão "gerar novo link" invalida o anterior (pedido em 08/12/2026)
 - [x] Girar 90° e espelhar, valendo no OBS e persistindo (pedido em 08/12/2026)
+- [x] Link novo no celular exige toque em "Ligar câmera"; o mesmo link reconecta sozinho
 - [x] Publicado na Vercel (autorizado em 08/12/2026)
 - [ ] Teste em iPhone/Android reais e no OBS
 

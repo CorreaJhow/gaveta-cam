@@ -28,7 +28,7 @@ npm run dev
 ```
 
 1. On the PC open `https://localhost:5183` and accept the self-signed certificate warning.
-2. Scan the QR code with the phone. Accept the warning there too (Safari: *Show Details* → *visit this website*; Chrome: *Advanced* → *Proceed*) and allow the camera.
+2. Scan the QR code with the phone and tap **Ligar câmera** (asked once per link; reloads reconnect on their own). Accept the warning there too (Safari: *Show Details* → *visit this website*; Chrome: *Advanced* → *Proceed*) and allow the camera.
 3. Keep the phone page open, screen on, preferably in landscape.
 
 Always open the same address on the PC: the pairing ID is stored per origin.
@@ -53,7 +53,7 @@ In development the link is `http://127.0.0.1:5184/...`, because the OBS browser 
 
 ## Privacy and security
 
-- **Anyone with the link (QR, camera link or OBS link) can watch your camera** while the phone page is open. There is no password. Do not share it or show it on stream.
+- **Anyone with the link (QR, camera link or OBS link) can watch your camera** while the phone page is open. There is no password. A link never turns the camera on by itself the first time: the phone asks for a tap, so only tap for a QR you scanned from your own PC. Do not share it or show it on stream.
 - The pairing ID is 128 random bits, kept in the PC browser's `localStorage` and passed in the URL fragment (`#`), which is not sent to the web server. **Generate new link** on the PC page replaces it: scan the new QR and paste the new link into OBS. The connected phone is told to turn off the old one. If it was not connected at that moment, close the old page on it, since reopening that page would broadcast on the old link again.
 - **Signaling goes through the public [PeerJS](https://peerjs.com) broker**, a third party. It sees the pairing ID, IP addresses and connection metadata. Whoever runs it could in theory use the ID to connect.
 - Video travels over WebRTC, encrypted (DTLS-SRTP), directly between devices when possible. PeerJS defaults also use Google's STUN server and PeerJS TURN relays; if a direct connection fails, the encrypted video may be relayed through them.

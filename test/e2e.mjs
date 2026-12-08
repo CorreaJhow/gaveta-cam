@@ -45,6 +45,12 @@ try {
 
   const obs = await open(obsBrowser, obsUrl) // abre antes do celular: tem que esperar e conectar sozinho
   const cam = await open(fake, camUrl, tls)
+  await cam.locator('#start').waitFor()
+  await new Promise((r) => setTimeout(r, 3000))
+  assert.equal(await cam.evaluate(() => document.querySelector('video').srcObject), null, 'sem toque, câmera desligada')
+  assert.equal(await pc.evaluate(() => document.querySelector('video').srcObject), null, 'sem toque, nada chega no PC')
+  console.log('ok - link novo só transmite depois do toque')
+  await cam.locator('#start').click()
   await playing(pc, 'PC recebe o vídeo')
   await playing(obs, 'OBS recebe o vídeo')
   await obs.waitForFunction(() => document.querySelector('[role=status]').textContent === '')
@@ -87,6 +93,7 @@ try {
   await cam.getByText('Este link foi substituído').waitFor()
   await obs.getByText('Esperando o celular').waitFor({ timeout: 40000 })
   const cam2 = await open(fake, await pc.locator('#cam').getAttribute('href'), tls)
+  await cam2.locator('#start').click()
   await playing(pc, 'novo link funciona; antigo desligado no celular e no OBS')
   await cam2.close()
 
@@ -95,6 +102,7 @@ try {
     navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('', 'NotAllowedError'))
   })
   await denied.goto(camUrl)
+  await denied.locator('#start').click()
   await denied.getByText('Permissão da câmera negada').waitFor()
   console.log('ok - permissão negada aparece na tela')
 

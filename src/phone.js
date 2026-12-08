@@ -22,6 +22,7 @@ export function phone(app, id) {
         <button id="mirror" class="flex-1 rounded border border-neutral-500 p-3 text-lg aria-pressed:bg-neutral-600" aria-pressed="false">Espelhar</button>
       </div>
       <button id="flip" class="rounded bg-neutral-100 p-4 text-lg text-black disabled:opacity-40" disabled>Trocar câmera (frente/trás)</button>
+      <button id="start" class="rounded bg-emerald-400 p-4 text-lg font-semibold text-black" hidden>Ligar câmera</button>
       <button id="retry" class="rounded bg-neutral-100 p-4 text-lg text-black" hidden>Tentar de novo</button>
     </main>`
   const $ = (s) => app.querySelector(s)
@@ -173,5 +174,17 @@ export function phone(app, id) {
   $('#retry').onclick = startCamera
 
   keepAwake()
-  startCamera()
+
+  // Link inédito neste celular só transmite depois de um toque: um link #cam= mandado
+  // por outra pessoa não pode ligar a câmera sozinho. O mesmo link reconecta direto.
+  const approvedKey = `gaveta-cam-ok-${id}`
+  if (localStorage.getItem(approvedKey)) return startCamera()
+  status('Quem gerou este link vai ver a sua câmera. Só ligue se foi você que escaneou o QR no seu PC.')
+  $('#start').hidden = false
+  $('#start').onclick = () => {
+    localStorage.setItem(approvedKey, '1')
+    $('#start').hidden = true
+    status('Abrindo a câmera…')
+    startCamera()
+  }
 }
