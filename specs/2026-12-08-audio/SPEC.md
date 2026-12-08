@@ -1,20 +1,13 @@
-# 4 — Áudio (`feat/audio`)
+# 4 — Áudio opcional (`feat/audio`)
 
-**Objetivo:** usar o microfone do celular na chamada.
+**Objetivo:** quem quiser usa o microfone do celular; quem não quiser não percebe diferença.
 
 ## Critérios de aceite
-- [ ] Áudio desligado por padrão; liga com um toque no celular, que mostra quando o microfone está ativo
-- [ ] PC mostra o nível do som
-- [ ] No Windows, o app toca o som numa saída virtual que o Meet usa como microfone
-- [ ] Sem o cabo virtual instalado, o app explica o que falta e o vídeo continua
-- [ ] Som e imagem sem atraso perceptível entre si (teste do Jhow)
+- [ ] Opção de habilitar e desabilitar o microfone, desligada por padrão
+- [ ] Desligada: nenhum pedido de permissão de microfone e nada muda no vídeo
+- [ ] Ligada: o celular mostra que o microfone está ativo e o PC toca o som na saída que a pessoa escolher
+- [ ] Texto curto explica que, para o Meet ouvir, é preciso um cabo de áudio virtual instalado à parte
 - [ ] Privacidade do site e `Permissions-Policy` atualizadas
 
-## Caminho
-O Windows não deixa um app comum criar microfone: precisa de driver. Usar um cabo de áudio virtual que a pessoa instala (ex.: VB-CABLE), sem redistribuir.
-
 ## Fora de escopo
-Driver próprio.
-
-## Dúvidas
-- Aceita depender de um programa de terceiro? Conferir a licença antes de começar.
+Driver próprio, instalar ou redistribuir programa de terceiro.
