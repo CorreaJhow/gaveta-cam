@@ -82,10 +82,10 @@ A static site with no backend of its own. Each viewer gets its own video call, s
 
 ## Limitations
 
-- Video only, no audio. Internet is required, even on the same network.
+- Audio is optional and off by default: turn the microphone on with the button on the phone. The PC page plays it on the output you pick, and the OBS link includes it. For Meet or Zoom to hear it you need a virtual audio cable installed separately (VB-CABLE, for example). Internet is required, even on the same network.
 - Keep both devices on the same network. PeerJS 1.5 ships with Google's STUN server and PeerJS TURN relays configured (a relayed stream would stay encrypted), but the TURN hostnames did not resolve when checked on 2026-12-08, so across different or restrictive networks it may not connect.
 - The phone page must stay open, in the foreground, with the screen on.
-- Without OBS, the system webcam exists on Windows only (app above), at 1280 × 720 and without audio.
+- Without OBS, the system webcam exists on Windows only (app above), without a virtual microphone.
 
 **What has been tested**
 

@@ -27,7 +27,7 @@ export function landing(app) {
     [t('Funciona no Meet e no Zoom?', 'Does it work in Meet and Zoom?'), t('Sim, com o app para Windows ou com o OBS. O Google Meet foi testado de verdade; o Zoom ainda não.', 'Yes, with the Windows app or with OBS. Google Meet was tested for real; Zoom not yet.')],
     [t('Funciona no 4G ou em outra rede?', 'Does it work on mobile data or another network?'), t('Pode não conectar. Use os dois na mesma rede.', 'It may not connect. Keep both on the same network.')],
     [t('Em quais celulares foi testado?', 'Which phones has it been tested on?'), t('Em aparelho de verdade, no iPhone 16 e no iPhone X. Android ainda não foi testado.', 'On real hardware, an iPhone 16 and an iPhone X. Android has not been tested yet.')],
-    [t('O som vai junto?', 'Does it send audio?'), t('Não, só vídeo.', 'No, video only.')],
+    [t('O som vai junto?', 'Does it send audio?'), t('Só se você ligar o microfone no celular. O som toca no PC; para o Meet ouvir, precisa de um cabo de áudio virtual instalado à parte.', 'Only if you turn the microphone on in the phone. Sound plays on the PC; for Meet to hear it you need a separately installed virtual audio cable.')],
     [t('É grátis?', 'Is it free?'), t('Sim, e o código é aberto (MIT).', 'Yes, and it is open source (MIT).')],
     [t('Apareceu "câmera em uso". E agora?', 'It says "camera in use". Now what?'), t('Tente fechar o navegador por completo e abrir de novo.', 'Try quitting the browser completely and opening it again.')],
   ]

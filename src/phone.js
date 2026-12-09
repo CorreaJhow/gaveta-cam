@@ -17,6 +17,7 @@ export function phone(app, id) {
     <main class="flex h-dvh flex-col gap-2 p-3">
       <p role="status" class="text-center text-lg">${t('Abrindo a câmera…', 'Opening the camera…')}</p>
       <p role="alert" class="rounded bg-red-900 p-2 text-sm text-white empty:hidden"></p>
+      <p id="miclive" class="rounded bg-red-700 p-2 text-center font-semibold text-white empty:hidden"></p>
       <p id="wake" class="rounded bg-amber-900 p-2 text-sm text-white empty:hidden"></p>
       <div class="${VIEW_BOX} min-h-0 flex-1 rounded-2xl bg-ink"><video class="${VIEW_VIDEO}" autoplay muted playsinline></video></div>
       <div id="controls" class="flex flex-col gap-2" hidden>
@@ -24,6 +25,7 @@ export function phone(app, id) {
         <button id="rotate" class="flex-1 rounded-xl border-2 border-line bg-surface p-3 text-lg">${t('Girar 90°', 'Rotate 90°')}</button>
         <button id="mirror" class="flex-1 rounded-xl border-2 border-line bg-surface p-3 text-lg aria-pressed:border-accent aria-pressed:bg-soft" aria-pressed="false">${t('Espelhar', 'Mirror')}</button>
       </div>
+      <button id="mic" class="rounded-xl border-2 border-line bg-surface p-3 text-lg aria-pressed:border-accent aria-pressed:bg-soft disabled:opacity-40" aria-pressed="false">${t('Ligar microfone', 'Turn microphone on')}</button>
       <button id="flip" class="rounded-xl bg-btn p-4 text-lg font-semibold text-btn-fg disabled:opacity-40" disabled>${t('Trocar câmera (frente/trás)', 'Switch camera (front/back)')}</button>
       </div>
       <button id="start" class="rounded-xl bg-btn p-7 text-2xl font-black text-btn-fg" hidden>${t('Ligar câmera', 'Start camera')}</button>
@@ -104,6 +106,48 @@ export function phone(app, id) {
   $('#rotate').onclick = () => command('girar')
   $('#mirror').onclick = () => command('espelhar')
 
+  // Microfone: só liga pelo toque aqui no celular (quem só tem o link não liga) e não fica
+  // salvo. Vai numa chamada separada, então o vídeo não muda.
+  let mic
+  const micCalls = new Map()
+  const callMic = (conn) => {
+    if (!mic) return
+    micCalls.set(conn, peer.call(conn.peer, mic, { metadata: 'mic' }))
+    conn.send({ mic: true })
+  }
+  const dropMic = (conn) => {
+    micCalls.get(conn)?.close()
+    micCalls.delete(conn)
+  }
+  const showMic = () => {
+    $('#mic').textContent = mic ? t('Desligar microfone', 'Turn microphone off') : t('Ligar microfone', 'Turn microphone on')
+    $('#mic').ariaPressed = String(Boolean(mic))
+    $('#miclive').textContent = mic ? t('Microfone ligado: o PC está recebendo o som.', 'Microphone on: the PC is receiving sound.') : ''
+  }
+  function stopMic() {
+    mic?.getTracks().forEach((t) => t.stop())
+    mic = null
+    for (const conn of conns) {
+      dropMic(conn)
+      if (conn.open) conn.send({ mic: false })
+    }
+    showMic()
+  }
+  $('#mic').onclick = async () => {
+    if (mic) return stopMic()
+    $('#mic').disabled = true
+    try {
+      mic = await navigator.mediaDevices.getUserMedia({ audio: true })
+      mic.getAudioTracks()[0].onended = stopMic
+      for (const conn of conns) if (conn.open) callMic(conn)
+      alertBox('')
+    } catch (err) {
+      alertBox(t(`Não consegui abrir o microfone (${err.name}). O vídeo continua.`, `Could not open the microphone (${err.name}). Video keeps going.`))
+    }
+    $('#mic').disabled = false
+    showMic()
+  }
+
   const showViewers = () => {
     if (!peer?.open) status(t('Conectando ao pareamento…', 'Connecting to pairing…'))
     else status(calls.size ? t(`Transmitindo (${calls.size})`, `Streaming (${calls.size})`) : t('Câmera pronta. Esperando o PC…', 'Camera ready. Waiting for the PC…'))
@@ -162,6 +206,7 @@ export function phone(app, id) {
     peer.on('connection', (conn) => {
       const call = peer.call(conn.peer, stream)
       const drop = () => {
+        dropMic(conn)
         if (!calls.delete(call)) return
         call.close()
         showViewers()
@@ -170,12 +215,16 @@ export function phone(app, id) {
       conn.on('close', drop)
       conns.add(conn)
       conn.on('close', () => conns.delete(conn))
-      conn.on('open', () => conn.send({ view: shown }))
+      conn.on('open', () => {
+        conn.send({ view: shown })
+        callMic(conn)
+      })
       conn.on('data', (msg) => {
         if (msg !== 'revogar') return command(msg)
         revoked = true
         localStorage.setItem(revokedKey, '1')
         stream.getTracks().forEach((t) => t.stop())
+        stopMic()
         showRevoked()
         conn.send('revogado')
         setTimeout(() => peer.destroy(), 500) // dá tempo da confirmação sair
@@ -195,6 +244,7 @@ export function phone(app, id) {
     if (!peer || revoked) return
     if (peer.destroyed) {
       calls.clear()
+      micCalls.clear()
       connect()
     } else if (peer.disconnected) peer.reconnect()
   }, 3000)
