@@ -28,18 +28,17 @@
 
 Requires 64-bit Windows 10 or 11.
 
-1. Download [GavetaCam-win-x64.zip](https://github.com/CorreaJhow/gaveta-cam/releases/latest/download/GavetaCam-win-x64.zip).
-2. Extract the zip (right click → *Extract all*).
-3. Double-click **instalar.cmd** and accept the administrator prompt. The app is not signed: if Windows warns you, click *More info* → *Run anyway*.
-4. Open **Gaveta Cam** from the desktop, scan the QR code with your phone and pick **Gaveta Cam** in your call. You can minimize the app, but do not close it.
-5. In Meet, under *Settings* → *Video*, set the send resolution to high definition.
+1. Download [GavetaCam-Setup.exe](https://github.com/CorreaJhow/gaveta-cam/releases/latest/download/GavetaCam-Setup.exe) and open it.
+2. The app is not signed: if Windows warns you, click *More info* → *Run anyway*. Accept the administrator prompt.
+3. Open **Gaveta Cam** from the desktop, scan the QR code with your phone and pick **Gaveta Cam** in your call. You can minimize the app, but do not close it.
+4. In Meet, under *Settings* → *Video*, set the send resolution to high definition.
 
-To uninstall, double-click **remover.cmd**.
+To update, run the new installer on top. To uninstall: Windows *Settings* → *Installed apps* → *Gaveta Cam*.
 
-To build from source (requires the [.NET 10 SDK](https://dotnet.microsoft.com/download)), from a clone of this repository:
+To build the installer from source (requires the [.NET 10 SDK](https://dotnet.microsoft.com/download) and [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File appinstalar.ps1
+powershell -ExecutionPolicy Bypass -File app\empacotar.ps1
 ```
 
 The camera uses the DirectShow filter from [UnityCapture](https://github.com/schellingb/UnityCapture) (MIT), downloaded from a pinned commit and checked by hash.

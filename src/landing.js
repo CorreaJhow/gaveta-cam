@@ -64,8 +64,8 @@ export function landing(app) {
         <h2 class="${title} mt-4">${t('App para Windows, sem precisar do OBS', 'Windows app, no OBS needed')}</h2>
         <p class="mt-3 max-w-2xl text-muted">${t('O celular aparece como a câmera "Gaveta Cam" no Meet. Windows 10 ou 11, 64 bits.', 'Your phone shows up as the "Gaveta Cam" camera in Meet. 64-bit Windows 10 or 11.')}</p>
         ${list('ol', [
-          t('Baixe o zip no botão abaixo e extraia (botão direito → <b>Extrair tudo</b>).', 'Download the zip below and extract it (right click → <b>Extract all</b>).'),
-          t('Dê dois cliques em <b>instalar.cmd</b> e aceite o pedido de administrador. O app não é assinado: se o Windows avisar, clique em <b>Mais informações</b> → <b>Executar assim mesmo</b>.', 'Double-click <b>instalar.cmd</b> and accept the administrator prompt. The app is not signed: if Windows warns you, click <b>More info</b> → <b>Run anyway</b>.'),
+          t('Baixe e abra o <b>GavetaCam-Setup.exe</b>.', 'Download and open <b>GavetaCam-Setup.exe</b>.'),
+          t('O app não é assinado: se o Windows avisar, clique em <b>Mais informações</b> → <b>Executar assim mesmo</b>. Aceite o pedido de administrador.', 'The app is not signed: if Windows warns you, click <b>More info</b> → <b>Run anyway</b>. Accept the administrator prompt.'),
           t('Abra o <b>Gaveta Cam</b> pela área de trabalho e leia o QR code com o celular.', 'Open <b>Gaveta Cam</b> from the desktop and scan the QR code with your phone.'),
           t('Na chamada, escolha a câmera <b>Gaveta Cam</b>. Pode minimizar o app, mas não feche.', 'In the call, pick the <b>Gaveta Cam</b> camera. You can minimize the app, but do not close it.'),
         ])}

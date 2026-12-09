@@ -28,18 +28,17 @@
 
 Precisa de Windows 10 ou 11, 64 bits.
 
-1. Baixe o [GavetaCam-win-x64.zip](https://github.com/CorreaJhow/gaveta-cam/releases/latest/download/GavetaCam-win-x64.zip).
-2. Extraia o zip (botão direito → *Extrair tudo*).
-3. Dê dois cliques em **instalar.cmd** e aceite o pedido de administrador. O app não é assinado: se o Windows avisar, clique em *Mais informações* → *Executar assim mesmo*.
-4. Abra o **Gaveta Cam** pela área de trabalho, leia o QR code com o celular e escolha **Gaveta Cam** na chamada. Pode minimizar o app, mas não feche.
-5. No Meet, em *Configurações* → *Vídeo*, deixe a resolução de envio em alta definição.
+1. Baixe o [GavetaCam-Setup.exe](https://github.com/CorreaJhow/gaveta-cam/releases/latest/download/GavetaCam-Setup.exe) e abra.
+2. O app não é assinado: se o Windows avisar, clique em *Mais informações* → *Executar assim mesmo*. Aceite o pedido de administrador.
+3. Abra o **Gaveta Cam** pela área de trabalho, leia o QR code com o celular e escolha **Gaveta Cam** na chamada. Pode minimizar o app, mas não feche.
+4. No Meet, em *Configurações* → *Vídeo*, deixe a resolução de envio em alta definição.
 
-Para remover: dois cliques em **remover.cmd**.
+Para atualizar, rode o instalador novo por cima. Para remover: *Configurações* do Windows → *Aplicativos instalados* → *Gaveta Cam*.
 
-Para compilar do código (precisa do [.NET 10 SDK](https://dotnet.microsoft.com/download)), em um clone deste repositório:
+Para gerar o instalador a partir do código (precisa do [.NET 10 SDK](https://dotnet.microsoft.com/download) e do [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File appinstalar.ps1
+powershell -ExecutionPolicy Bypass -File app\empacotar.ps1
 ```
 
 A câmera usa o filtro DirectShow do [UnityCapture](https://github.com/schellingb/UnityCapture) (MIT), baixado de um commit fixo e conferido por hash.

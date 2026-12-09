@@ -28,6 +28,7 @@ export function phone(app, id) {
       </div>
       <button id="start" class="rounded-xl bg-btn p-7 text-2xl font-black text-btn-fg" hidden>${t('Ligar câmera', 'Start camera')}</button>
       <button id="retry" class="rounded-xl bg-btn p-4 text-lg font-semibold text-btn-fg" hidden>${t('Tentar de novo', 'Try again')}</button>
+      <p id="save" class="text-center text-xs text-muted" hidden>${t('Para voltar sem QR code: botão Compartilhar → "Adicionar à Tela de Início".', 'To come back without the QR code: Share button → "Add to Home Screen".')}</p>
       <div class="flex justify-center gap-5 text-xs text-muted">${themeButton()}<a id="lang" href="" class="underline">${otherLanguage}</a></div>
     </main>`
   const $ = (s) => app.querySelector(s)
@@ -44,6 +45,8 @@ export function phone(app, id) {
     alertBox(t('Sem HTTPS (ou navegador sem acesso à câmera). Abra o link https:// no Safari ou Chrome.', 'No HTTPS (or this browser cannot use the camera). Open the https:// link in Safari or Chrome.'))
     return
   }
+
+  $('#save').hidden = !/iPhone|iPad/.test(navigator.userAgent)
 
   const revokedKey = `gaveta-cam-revogado-${id}`
   const showRevoked = () => {
