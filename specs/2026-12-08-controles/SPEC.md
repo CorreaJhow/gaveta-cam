@@ -18,3 +18,5 @@ Foco e exposição manuais, filtros.
 ## Pendências
 - Testar no iPhone: troca de câmera pelo PC, zoom e qual caminho ele usa (lente ou digital). O Chrome com câmera falsa não expõe zoom de lente, então só o digital foi testado.
 - A câmera virtual só aplica zoom, brilho e contraste com o app 2.3.0 (o desenho é feito pelo app, não pelo site).
+
+**08/12/2026:** testado pelo Jhow com iPhone, tudo ok.

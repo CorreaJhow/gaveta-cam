@@ -21,3 +21,5 @@ Driver próprio, instalar ou redistribuir programa de terceiro.
 - Testar no iPhone: se ligar o microfone interrompe o vídeo no Safari, e o som de verdade.
 - Testar com um cabo de áudio virtual no Meet.
 - Listar saídas pede o microfone do PC; em PC sem nenhum microfone, só a saída padrão.
+
+**08/12/2026:** testado pelo Jhow com iPhone, tudo ok.

@@ -11,7 +11,7 @@
 - [x] Teste automático cobre as duas resoluções
 
 Medido em 08/12/2026 com celular falso: 30 fps na câmera virtual em 720p e 1080p (antes de passar para WebGL, 1080p fazia 7 fps).
-Pendente: iPhone de verdade (inclui o caso de não entregar 1080p).
+Testado pelo Jhow com iPhone em 08/12/2026. Pendente: um celular que não entregue 1080p.
 
 ## Fora de escopo
 4K, 60 fps.

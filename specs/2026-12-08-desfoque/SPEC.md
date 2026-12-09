@@ -24,3 +24,5 @@ Trocar o fundo por imagem, desfoque no link do OBS.
 - Testar numa chamada com o celular de verdade (borda de cabelo, movimento, pouca luz).
 - Medido nesta máquina: 27,8 fps em 720p com desfoque. 1080p com desfoque não foi medido.
 - Publicar o site antes (ou junto) do app 2.4.0: sem a nova política, o desfoque não carrega.
+
+**08/12/2026:** testado pelo Jhow com iPhone, tudo ok.
