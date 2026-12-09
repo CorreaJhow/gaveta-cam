@@ -1,6 +1,8 @@
 // Injetado na página do PC: desenha o <video> na placa de vídeo e entrega os pixels ao app.
 ;(() => {
-  const canvas = new OffscreenCanvas(1280, 720)
+  window.gavetaDesfoque = true // o site só mostra o botão de desfoque em app que sabe desfocar
+  const canvas = document.createElement('canvas') // com desfoque ligado, vira a prévia na tela
+  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain'
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false })
   let shared // memória dividida com o C#
   let busy = false
@@ -8,31 +10,133 @@
   chrome.webview.addEventListener('sharedbufferreceived', (e) => (shared = new Uint8Array(e.getBuffer())))
   chrome.webview.addEventListener('message', () => (busy = false)) // o app já copiou o quadro
 
-  const program = gl.createProgram()
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, 'in vec2 pos; in vec2 uv; out vec2 v; void main() { v = uv; gl_Position = vec4(pos, 0, 1); }'],
-    [gl.FRAGMENT_SHADER, 'precision mediump float; in vec2 v; uniform sampler2D tex; uniform float bright; uniform float contrast; out vec4 color; void main() { color = vec4((min(texture(tex, v).rgb * bright, 1.0) - 0.5) * contrast + 0.5, 1); }'],
-  ]) {
-    const shader = gl.createShader(type)
-    gl.shaderSource(shader, '#version 300 es\n' + source)
-    gl.compileShader(shader)
-    gl.attachShader(program, shader)
+  const compile = (fragment) => {
+    const program = gl.createProgram()
+    for (const [type, source] of [
+      [gl.VERTEX_SHADER, 'layout(location=0) in vec2 pos; layout(location=1) in vec2 uv; out vec2 v; void main() { v = uv; gl_Position = vec4(pos, 0, 1); }'],
+      [gl.FRAGMENT_SHADER, 'precision mediump float; in vec2 v; out vec4 color; ' + fragment],
+    ]) {
+      const shader = gl.createShader(type)
+      gl.shaderSource(shader, '#version 300 es\n' + source)
+      gl.compileShader(shader)
+      gl.attachShader(program, shader)
+    }
+    gl.linkProgram(program)
+    return program
   }
-  gl.linkProgram(program)
-  gl.useProgram(program)
-  const brightAt = gl.getUniformLocation(program, 'bright')
-  const contrastAt = gl.getUniformLocation(program, 'contrast')
+  // quadro final: fundo borrado onde a máscara não vê pessoa, depois brilho e contraste
+  const paint = compile(`uniform sampler2D tex; uniform sampler2D soft; uniform sampler2D mask; uniform bool blur; uniform float bright; uniform float contrast;
+    void main() {
+      vec3 c = texture(tex, v).rgb;
+      if (blur) c = mix(texture(soft, v).rgb, c, smoothstep(0.3, 0.7, texture(mask, v).r));
+      color = vec4((min(c * bright, 1.0) - 0.5) * contrast + 0.5, 1);
+    }`)
+  // uma passada de desfoque numa direção
+  const smear = compile(`uniform sampler2D tex; uniform vec2 step;
+    void main() {
+      vec3 c = texture(tex, v).rgb * 0.227;
+      float w[4] = float[](0.195, 0.122, 0.054, 0.016);
+      for (int i = 0; i < 4; i++) c += (texture(tex, v + step * float(i + 1)).rgb + texture(tex, v - step * float(i + 1)).rgb) * w[i];
+      color = vec4(c, 1);
+    }`)
+  const uniform = Object.fromEntries(['soft', 'mask', 'blur', 'bright', 'contrast'].map((n) => [n, gl.getUniformLocation(paint, n)]))
+  const stepAt = gl.getUniformLocation(smear, 'step')
+  gl.useProgram(paint)
+  gl.uniform1i(uniform.soft, 1)
+  gl.uniform1i(uniform.mask, 2)
+
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-  for (const [name, offset] of [['pos', 0], ['uv', 8]]) {
-    const at = gl.getAttribLocation(program, name)
+  for (const [at, offset] of [[0, 0], [1, 8]]) {
     gl.enableVertexAttribArray(at)
     gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 16, offset)
   }
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
-  for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, name, value)
+  const draw = (corners) => {
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(corners), gl.STREAM_DRAW)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+  }
+  const texture = (unit) => {
+    const t = gl.createTexture()
+    gl.activeTexture(gl.TEXTURE0 + unit)
+    gl.bindTexture(gl.TEXTURE_2D, t)
+    for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, name, value)
+    return t
+  }
+  const frameTex = texture(0)
+  const maskTex = texture(2)
+  const small = [texture(1), texture(1)].map((tex) => ({ tex, fbo: gl.createFramebuffer() }))
+  let smallSize = ''
+
+  // máscara de um ponto "é fundo": até a segmentação carregar (ou se falhar), borra tudo
+  let maskPixels = new Uint8Array(1)
+  const putMask = (data, width, height) => {
+    gl.activeTexture(gl.TEXTURE2)
+    gl.bindTexture(gl.TEXTURE_2D, maskTex)
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, width, height, 0, gl.RED, gl.UNSIGNED_BYTE, data)
+  }
+  putMask(maskPixels, 1, 1)
+
+  // MediaPipe só é carregado quando alguém liga o desfoque; os arquivos vêm de dentro do app
+  let segmenter, loading
+  async function load() {
+    const base = location.origin + '/_gaveta'
+    const { FilesetResolver, ImageSegmenter } = await import(base + '/vision_bundle.mjs')
+    segmenter = await ImageSegmenter.createFromOptions(await FilesetResolver.forVisionTasks(base), {
+      baseOptions: { modelAssetPath: base + '/selfie_segmenter_landscape.tflite', delegate: 'GPU' },
+      runningMode: 'VIDEO',
+      outputConfidenceMasks: true,
+      outputCategoryMask: false,
+    })
+  }
+
+  function blurFrame(video) {
+    loading ??= load().catch((error) => {
+      console.error(error)
+      document.dispatchEvent(new Event('gaveta-desfoque-falhou'))
+    })
+    segmenter?.segmentForVideo(video, performance.now(), (result) => {
+      const [person] = result.confidenceMasks
+      const data = person.getAsFloat32Array()
+      if (maskPixels.length !== data.length) maskPixels = new Uint8Array(data.length)
+      for (let i = 0; i < data.length; i++) maskPixels[i] = data[i] * 255
+      putMask(maskPixels, person.width, person.height)
+    })
+
+    // borra uma cópia pequena do quadro (320 px no lado maior): barato e bem suave
+    const k = 320 / Math.max(video.videoWidth, video.videoHeight)
+    const [w, h] = [Math.round(video.videoWidth * k), Math.round(video.videoHeight * k)]
+    if (smallSize !== `${w}x${h}`) {
+      smallSize = `${w}x${h}`
+      for (const { tex, fbo } of small) {
+        gl.activeTexture(gl.TEXTURE1)
+        gl.bindTexture(gl.TEXTURE_2D, tex)
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0)
+      }
+    }
+    gl.useProgram(smear)
+    gl.viewport(0, 0, w, h)
+    gl.activeTexture(gl.TEXTURE0)
+    const full = [-1, -1, 0, 0, 1, -1, 1, 0, -1, 1, 0, 1, 1, 1, 1, 1]
+    let source = frameTex
+    for (const [i, dx, dy] of [[0, 1, 0], [1, 0, 1], [0, 2, 0], [1, 0, 2], [0, 1, 0], [1, 0, 1]]) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, small[i].fbo)
+      gl.bindTexture(gl.TEXTURE_2D, source)
+      gl.uniform2f(stepAt, (dx * 1.5) / w, (dy * 1.5) / h)
+      draw(full)
+      source = small[i].tex
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    gl.bindTexture(gl.TEXTURE_2D, frameTex)
+    gl.activeTexture(gl.TEXTURE1)
+    gl.bindTexture(gl.TEXTURE_2D, source)
+  }
 
   setInterval(() => {
     const video = document.querySelector('video')
+    const blur = video?.dataset.blur === '1'
+    if (!blur) canvas.remove()
     if (!shared || busy || !video?.videoWidth || video.readyState < 2) return
     // os ajustes são os mesmos que o site aplica no vídeo
     const view = JSON.parse(video.dataset.view || '{}')
@@ -40,7 +144,7 @@
     const mirror = view.mirror ? -1 : 1
     const zoom = view.digital ?? 1
     const [W, H] = view.hd ? [1920, 1080] : [1280, 720]
-    if (canvas.width !== W) [canvas.width, canvas.height] = [W, H]
+    if (canvas.width !== W || canvas.height !== H) [canvas.width, canvas.height] = [W, H]
     const cos = Math.round(Math.cos(rot)), sin = Math.round(Math.sin(rot))
     const [vw, vh] = [video.videoWidth, video.videoHeight]
     const scale = Math.min(W / (cos ? vw : vh), H / (cos ? vh : vw))
@@ -52,16 +156,22 @@
       const py = (-(x * sin + y * cos) * scale * 2) / H
       return [px * zoom - (view.x ?? 0) * (zoom - 1), py * zoom + (view.y ?? 0) * (zoom - 1), u, v]
     })
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(corners), gl.STREAM_DRAW)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, frameTex)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video)
-    gl.uniform1f(brightAt, view.bright ?? 1)
-    gl.uniform1f(contrastAt, view.contrast ?? 1)
+    if (blur) blurFrame(video)
+
+    gl.useProgram(paint)
+    gl.uniform1i(uniform.blur, blur)
+    gl.uniform1f(uniform.bright, view.bright ?? 1)
+    gl.uniform1f(uniform.contrast, view.contrast ?? 1)
     gl.viewport(0, 0, W, H)
     gl.clearColor(0, 0, 0, 1)
     gl.clear(gl.COLOR_BUFFER_BIT)
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    draw(corners)
     // readPixels devolve de baixo para cima, que é como o filtro lê
     gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, shared)
+    if (blur && canvas.parentNode !== video.parentNode) video.after(canvas)
 
     window.gavetaQuadros = (window.gavetaQuadros ?? 0) + 1 // o teste mede o ritmo por aqui
     busy = true

@@ -1,5 +1,5 @@
 # Gera dist\GavetaCam-Setup.exe para anexar no GitHub Releases.
-# Precisa do .NET 10 SDK e do Inno Setup 6 (winget install JRSoftware.InnoSetup).
+# Precisa de "npm ci" (arquivos do desfoque), do .NET 10 SDK e do Inno Setup 6 (winget install JRSoftware.InnoSetup).
 $ErrorActionPreference = 'Stop'
 $dist = Join-Path (Split-Path $PSScriptRoot) 'dist'
 $pasta = Join-Path $dist 'GavetaCam'

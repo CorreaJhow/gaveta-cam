@@ -85,7 +85,7 @@ celular (dono do ID aleatório) ──vídeo WebRTC──▶ página do PC
 - O áudio é opcional e começa desligado: ligue o microfone pelo botão no celular. A página do PC toca na saída que você escolher, e o link do OBS leva o som junto. Para o Meet ou Zoom ouvirem, é preciso um cabo de áudio virtual instalado à parte (por exemplo, VB-CABLE). Precisa de internet, mesmo na mesma rede.
 - Use os dois aparelhos na mesma rede. O PeerJS 1.5 já vem com o STUN do Google e relays TURN do PeerJS configurados (um vídeo retransmitido continuaria cifrado), mas os nomes dos servidores TURN não resolviam em 08/12/2026, então em redes diferentes ou restritas pode não conectar.
 - A página do celular precisa ficar aberta, em primeiro plano e com a tela ligada.
-- Sem o OBS, a webcam do sistema só existe no Windows (app acima), sem microfone virtual.
+- Sem o OBS, a webcam do sistema só existe no Windows (app acima), sem microfone virtual. O fundo desfocado também é só do app: começa desligado e é processado todo no PC (MediaPipe, Apache 2.0).
 
 **O que foi testado**
 
