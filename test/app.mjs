@@ -5,13 +5,16 @@ import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
+import { readFileSync } from 'node:fs'
 import { createServer } from 'vite'
 
 const exe = fileURLToPath(new URL('../app/bin/Release/net10.0-windows/GavetaCam.exe', import.meta.url))
 const phone = process.argv[2] === 'celular'
 // por padrão testa o código local; SITE=https://.../app testa o publicado
 process.env.PORT = '5483'
-const server = phone && !process.env.SITE ? await createServer() : null
+// com os mesmos cabeçalhos do site publicado: o desfoque tem que passar pela política de segurança
+const headers = Object.fromEntries(JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url))).headers[0].headers.map((h) => [h.key, h.value]))
+const server = phone && !process.env.SITE ? await createServer({ server: { headers } }) : null
 await server?.listen()
 const start = () =>
   spawn(exe, phone ? [] : ['--teste'], {
@@ -166,6 +169,23 @@ try {
     await colors("brilho vale na câmera virtual", sides, ["outra", "outra"])
     await pc.locator("#reset").evaluate((b) => b.click())
     await colors("voltar ao padrão na câmera virtual", sides, ["vermelho", "azul"])
+
+    // desfoque: sem ninguém na imagem tudo é fundo, então a divisa vermelho/azul se mistura
+    const edge = [[0.495, 0.3]]
+    await colors("sem desfoque a divisa é nítida", edge, ["vermelho"])
+    await pc.locator("#blur").evaluate((b) => b.click())
+    await colors("desfoque vale na câmera virtual", edge, ["outra"])
+    await wait(5000)
+    const startBlur = await pc.evaluate(() => window.gavetaQuadros)
+    await wait(10000)
+    const blurFps = ((await pc.evaluate(() => window.gavetaQuadros)) - startBlur) / 10
+    assert.ok(blurFps >= 24, "fps com desfoque: " + blurFps)
+    assert.equal(await pc.locator("#blurnote").textContent(), "", "segmentação carregou")
+    assert.ok(await pc.evaluate(() => performance.getEntriesByType("resource").some((r) => r.name.endsWith(".wasm"))), "MediaPipe foi usado")
+    console.log(`ok - 720p com desfoque: ${blurFps.toFixed(1)} fps`)
+    await shot(page, "desfoque")
+    await pc.locator("#blur").evaluate((b) => b.click())
+    await colors("desligar o desfoque volta ao normal", edge, ["vermelho"])
 
     // ritmo de quadros que o app entrega à câmera, nas duas qualidades
     for (const [width, height] of [[1280, 720], [1920, 1080]]) {

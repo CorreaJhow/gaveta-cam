@@ -1,7 +1,7 @@
 # Handoff — 08/12/2026
 
-**Publicado:** site com logo e download, app Windows v2.0.0 em GitHub Releases.
+**Publicado:** v2.4.0 (instalador único, 1080p, controles pelo PC, microfone opcional, fundo desfocado) e site na Vercel. As cinco features do roadmap estão na `main`, testadas pelo Jhow com iPhone.
 
-**Nova versão do app:** `app/empacotar.ps1` e anexar `dist/GavetaCam-win-x64.zip` numa Release.
+**Sem teste ainda:** Zoom, Android, PC que nunca teve o projeto, microfone no Meet com cabo de áudio virtual, 1080p com desfoque.
 
-**Falta:** lista em [specs/2026-12-08-v2/SPEC.md](specs/2026-12-08-v2/SPEC.md).
+**Nova versão:** `npm ci`, `app/empacotar.ps1`, Release com `dist/GavetaCam-Setup.exe` e `npx vercel deploy --prod`. O `npm run build` apaga `dist/`: empacote por último.

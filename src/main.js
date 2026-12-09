@@ -124,9 +124,11 @@ function desktop() {
             <button id="rotate" class="${button}">${t('Girar 90°', 'Rotate 90°')}</button>
             <button id="mirror" class="${button}">${t('Espelhar', 'Mirror')}</button>
             <button id="quality" class="${button}">720p</button>
+            <button id="blur" class="${button} aria-pressed:border-accent aria-pressed:bg-soft" aria-pressed="false" hidden>${t('Desfocar fundo', 'Blur background')}</button>
             <button id="secrets" class="${button} md:ml-auto"></button>
             <button id="renew" class="${button}">${t('Gerar novo link', 'Generate new link')}</button>
           </div>
+          <p id="blurnote" class="text-sm font-semibold empty:hidden"></p>
           <div id="sound" class="flex flex-col gap-2 rounded-lg border-2 border-accent bg-surface p-3" hidden>
             <label class="flex flex-wrap items-center gap-2 font-semibold">${t('Microfone do celular ligado. Tocar em:', 'Phone microphone is on. Play it on:')}
               <select id="output" class="max-w-full rounded-lg border-2 border-line bg-surface p-2 font-normal">
@@ -200,6 +202,20 @@ function desktop() {
       input.disabled = (input.name === 'x' || input.name === 'y') && v.zoom === 1
     }
   }
+  // desfoque é feito pelo app Windows; no navegador o botão nem aparece
+  if (window.gavetaDesfoque) {
+    const blur = (on) => {
+      $('video').dataset.blur = on ? '1' : ''
+      $('#blur').ariaPressed = String(on)
+      localStorage.setItem('gaveta-cam-desfoque', on ? '1' : '')
+      $('#blurnote').textContent = ''
+    }
+    $('#blur').hidden = false
+    $('#blur').onclick = () => blur($('#blur').ariaPressed !== 'true')
+    blur(localStorage.getItem('gaveta-cam-desfoque') === '1')
+    document.addEventListener('gaveta-desfoque-falhou', () => ($('#blurnote').textContent = t('Não consegui carregar o desfoque, então a imagem toda ficou borrada. Desligue o desfoque para voltar ao normal.', 'Could not load the blur, so the whole picture stays blurred. Turn blur off to get back to normal.')))
+  }
+
   const player = $('#sound audio')
   const output = $('#output')
   const note = (msg) => ($('#soundnote').textContent = msg)

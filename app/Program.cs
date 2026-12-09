@@ -82,6 +82,23 @@ sealed class MainForm : Form
         using var script = new StreamReader(typeof(Program).Assembly.GetManifestResourceStream("bridge.js")!);
         await core.AddScriptToExecuteOnDocumentCreatedAsync(script.ReadToEnd());
 
+        // arquivos do desfoque saem de dentro do app, no mesmo endereço da página
+        var files = new Dictionary<string, string>
+        {
+            ["vision_bundle.mjs"] = "text/javascript",
+            ["vision_wasm_internal.js"] = "text/javascript",
+            ["vision_wasm_internal.wasm"] = "application/wasm",
+            ["selfie_segmenter_landscape.tflite"] = "application/octet-stream",
+        };
+        var local = Page.GetLeftPart(UriPartial.Authority) + "/_gaveta/";
+        core.AddWebResourceRequestedFilter(local + "*", CoreWebView2WebResourceContext.All);
+        core.WebResourceRequested += (_, e) =>
+        {
+            if (!e.Request.Uri.StartsWith(local) || !files.TryGetValue(e.Request.Uri[local.Length..], out var type)) return;
+            var file = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "desfoque", e.Request.Uri[local.Length..]));
+            e.Response = environment.CreateWebResourceResponse(file, 200, "OK", "Content-Type: " + type);
+        };
+
         // só a página do Gaveta Cam recebe a memória; qualquer outro link abre no navegador
         core.NavigationStarting += (_, e) =>
         {
