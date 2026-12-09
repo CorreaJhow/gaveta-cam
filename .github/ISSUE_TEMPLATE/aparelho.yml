@@ -1,0 +1,37 @@
+name: "Funcionou no meu aparelho? / Did it work on your device?"
+description: "Conte como foi, dando certo ou não. / Tell us how it went, good or bad."
+title: "[teste] "
+body:
+  - type: markdown
+    attributes:
+      value: "**Nunca cole o QR code nem o link de pareamento.** / **Never paste the QR code or the pairing link.**"
+  - type: dropdown
+    id: resultado
+    attributes:
+      label: "Resultado / Result"
+      options: ["Funcionou / It worked", "Funcionou com problema / Worked with issues", "Não funcionou / Did not work"]
+    validations:
+      required: true
+  - type: input
+    id: celular
+    attributes:
+      label: "Celular e navegador / Phone and browser"
+      placeholder: "Galaxy A54, Chrome"
+    validations:
+      required: true
+  - type: input
+    id: pc
+    attributes:
+      label: "No PC / On the PC"
+      placeholder: "Windows 11, app Gaveta Cam 2.4 | Chrome | OBS"
+    validations:
+      required: true
+  - type: input
+    id: programa
+    attributes:
+      label: "Programa de chamada / Call program"
+      placeholder: "Meet, Zoom, Teams, Discord"
+  - type: textarea
+    id: detalhes
+    attributes:
+      label: "O que aconteceu? / What happened?"

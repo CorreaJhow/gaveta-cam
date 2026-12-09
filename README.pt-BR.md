@@ -4,17 +4,19 @@
 
 <p align="center"><a href="README.md">English</a> · <b>Português</b></p>
 
+<p align="center"><a href="https://github.com/CorreaJhow/gaveta-cam/releases/latest/download/GavetaCam-Setup.exe"><b>Baixar para Windows</b></a> · <a href="https://gaveta-cam.vercel.app">Abrir o site</a> · <a href="#como-ajudar">Como ajudar</a></p>
+
 # Não tem webcam? Use o celular que está parado na gaveta.
 
-**gaveta-cam** transforma um celular sobrando em câmera do PC, direto no navegador. Sem instalar app no celular, sem conta.
+**gaveta-cam** transforma um celular sobrando em câmera do PC, direto no navegador. Sem instalar app no celular, sem conta. No Windows, um app pequeno ainda entrega o vídeo como a webcam **Gaveta Cam** no Meet e em outras chamadas, sem OBS.
 
 **Experimente: https://gaveta-cam.vercel.app**
 
 <p align="center"><img src="docs/landing-pt.png" width="94%" alt="Página inicial: Não tem webcam? Use o celular parado na gaveta, com o botão Usar agora"></p>
 
 <p align="center">
-  <img src="docs/pc-pt.png" width="68%" alt="Página do PC mostrando o vídeo do celular, com botões de girar, espelhar e gerar novo link">
-  <img src="docs/phone-pt.png" width="25%" alt="Página do celular transmitindo, com botões de girar, espelhar e trocar câmera">
+  <img src="docs/pc-pt.png" width="68%" alt="Página do PC mostrando o vídeo do celular, com botões de trocar câmera, girar, espelhar, qualidade e ajuste de imagem">
+  <img src="docs/phone-pt.png" width="25%" alt="Página do celular transmitindo, com botões de girar, espelhar, microfone e trocar câmera">
 </p>
 <p align="center"><sub>Prints reais, feitos com a câmera de teste (falsa) do Chrome.</sub></p>
 
@@ -35,7 +37,7 @@ Precisa de Windows 10 ou 11, 64 bits.
 
 Para atualizar, rode o instalador novo por cima. Para remover: *Configurações* do Windows → *Aplicativos instalados* → *Gaveta Cam*.
 
-Para gerar o instalador a partir do código (precisa do [.NET 10 SDK](https://dotnet.microsoft.com/download) e do [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
+Para gerar o instalador a partir do código (rode `npm ci` antes; precisa do [.NET 10 SDK](https://dotnet.microsoft.com/download) e do [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File app\empacotar.ps1
@@ -51,12 +53,20 @@ A câmera usa o filtro DirectShow do [UnityCapture](https://github.com/schelling
 
 ## O que faz
 
-- Câmera frontal ou traseira, giro de 90 em 90°, espelhamento, 720p ou 1080p. Pelo PC dá para trocar a câmera, dar zoom, mover o enquadramento e ajustar brilho e contraste. Tudo vale também no link do OBS e na câmera virtual, e persiste ao recarregar.
+**No navegador e no OBS**
+
+- **720p ou 1080p**, com a resolução e os fps na tela do PC.
+- **Controle pelo PC:** trocar câmera frontal/traseira, girar, espelhar, zoom, enquadramento, brilho e contraste. A escolha vale em todos os visores e persiste ao recarregar.
+- **Microfone opcional**, desligado por padrão e ligado só pelo celular. No PC você escolhe a saída.
 - Reconecta sozinho depois de quedas e recarregamentos.
 - Mantém a tela do celular acesa onde o navegador suporta Wake Lock, e avisa onde não suporta.
-- Esconde o QR code e os links quando o vídeo chega, para não vazarem ao compartilhar a tela.
-- **Gerar novo link** invalida o anterior.
-- Interface em português e inglês, clara e escura (segue o sistema, com botão para alternar).
+- Esconde o QR code e os links quando o vídeo chega, para não vazarem ao compartilhar a tela. **Gerar novo link** invalida o anterior.
+- Interface em português e inglês, clara e escura.
+
+**Só no app para Windows**
+
+- Webcam virtual **Gaveta Cam**, sem OBS, com os mesmos ajustes de imagem.
+- **Fundo desfocado**, desligado por padrão e processado todo no PC (MediaPipe).
 
 ## Como funciona
 
@@ -71,6 +81,8 @@ celular (dono do ID aleatório) ──vídeo WebRTC──▶ página do PC
 ## Privacidade e segurança
 
 - **Quem tiver o link (QR, link da câmera ou do OBS) vê a sua câmera** enquanto a página do celular estiver aberta, e também pode mexer na imagem, trocar a câmera e revogar. Não há senha.
+- O microfone nunca é ligado de longe: só o botão no celular liga, e ele volta desligado ao recarregar.
+- O desfoque roda no seu PC; nenhuma imagem é enviada para fora por causa dele.
 - **Nunca toque em "Ligar câmera" num link que outra pessoa mandou.** A câmera só liga depois desse toque; recarregar a aba reconecta, abrir o link de novo pede o toque outra vez.
 - O ID de pareamento tem 128 bits aleatórios, fica no navegador do PC e vai no fragmento da URL (`#`), que não é enviado ao servidor do site.
 - **O pareamento passa pelo broker público do [PeerJS](https://peerjs.com)**, um terceiro. Ele vê o ID, os IPs e os metadados da conexão. Quem o opera poderia, em tese, usar o ID para se conectar à sua câmera.
@@ -82,27 +94,34 @@ celular (dono do ID aleatório) ──vídeo WebRTC──▶ página do PC
 
 ## Limitações
 
-- O áudio é opcional e começa desligado: ligue o microfone pelo botão no celular. A página do PC toca na saída que você escolher, e o link do OBS leva o som junto. Para o Meet ou Zoom ouvirem, é preciso um cabo de áudio virtual instalado à parte (por exemplo, VB-CABLE). Precisa de internet, mesmo na mesma rede.
+- Precisa de internet para o pareamento, mesmo na mesma rede.
 - Use os dois aparelhos na mesma rede. O PeerJS 1.5 já vem com o STUN do Google e relays TURN do PeerJS configurados (um vídeo retransmitido continuaria cifrado), mas os nomes dos servidores TURN não resolviam em 08/12/2026, então em redes diferentes ou restritas pode não conectar.
 - A página do celular precisa ficar aberta, em primeiro plano e com a tela ligada.
-- Sem o OBS, a webcam do sistema só existe no Windows (app acima), sem microfone virtual. O fundo desfocado também é só do app: começa desligado e é processado todo no PC (MediaPipe, Apache 2.0).
+- A webcam virtual só existe no Windows. Não há microfone virtual: para o Meet ou Zoom ouvirem o celular, é preciso um cabo de áudio virtual instalado à parte (por exemplo, VB-CABLE).
+- O instalador não é assinado, então o Windows mostra um aviso.
 
 **O que foi testado**
 
-- Em aparelho de verdade: iPhone 16, com OBS e Google Meet no Chrome do PC.
-- App Windows: teste automático com celular falso, lendo a "Gaveta Cam" no Chrome (vídeo, girar, espelhar, app minimizado); a câmera também aparece no Opera GX. Com celular de verdade: iPhone X e Meet no Opera GX. Zoom ainda não.
-- Ainda não testados: celulares Android.
-- No Opera GX apareceu "câmera em uso" antes de reiniciar o navegador. O reinício ainda não está confirmado como solução.
-- O teste automático de ponta a ponta roda no Chrome de desktop com câmera falsa (pareamento, os dois visores, reconexão, girar/espelhar, troca de link); contra um site publicado também confere os cabeçalhos de segurança. Ele não cobre celular de verdade.
+- Com iPhone de verdade: vídeo no OBS e no Google Meet; no app Windows, Meet no Opera GX e (08/12/2026) 1080p, controles pelo PC, microfone e fundo desfocado.
+- Testes automáticos com câmera falsa: pareamento, os dois visores, reconexão, qualidade, controles, microfone, troca de link e cabeçalhos de segurança; no app Windows, o que a "Gaveta Cam" entrega de fato (30 fps em 720p e 1080p, cerca de 28 fps em 720p com desfoque, no PC do autor).
+- Ainda sem teste: Android, Zoom, um PC que nunca teve o projeto e o microfone por cabo virtual numa chamada.
 
-## Roadmap
+## Como ajudar
 
-- **App Windows:** validar no Zoom ([spec](specs/2026-12-08-v2/SPEC.md)).
-- Testes em Android.
+Não precisa programar:
 
-## Contribuir
+- **Conte como foi no seu aparelho.** Preencha o [formulário de dois minutos](https://github.com/CorreaJhow/gaveta-cam/issues/new?template=aparelho.yml): celular, navegador do PC, programa de chamada, o que funcionou e o que não. Falha ajuda tanto quanto sucesso.
+- **Teste o que ninguém testou ainda:** Android, Zoom, Teams, Discord, um Windows limpo, o microfone com cabo virtual.
+- **Sugira uma ideia** ou relate um bug nas [issues](https://github.com/CorreaJhow/gaveta-cam/issues).
+- **Dê uma estrela** no repositório ou mande para quem tem um celular parado na gaveta.
 
-O gaveta-cam é código aberto (MIT) e aceita contribuições: relatos do seu celular, ideias e pull requests. Veja o [CONTRIBUTING.md](CONTRIBUTING.md#português) e o [repositório no GitHub](https://github.com/CorreaJhow/gaveta-cam).
+Se você programa, estes problemas estão abertos (abra uma issue antes, para combinar o caminho):
+
+- Conectar em redes diferentes (um servidor TURN que funcione).
+- Assinatura do instalador, de preferência uma opção gratuita para código aberto.
+- Webcam virtual para macOS ou Linux.
+
+Pull requests são bem-vindos: o [CONTRIBUTING.md](CONTRIBUTING.md#português) explica como rodar e testar.
 
 ## Desenvolvimento
 
@@ -121,13 +140,14 @@ Teste local com celular: os dois na mesma rede, aceite o aviso do certificado au
 
 ```
 src/          site: página inicial, do PC, do celular, visor, textos
-test/         teste de ponta a ponta
+app/          app Windows (C#, WebView2): câmera virtual, desfoque, instalador
+test/         testes de ponta a ponta (site e app)
 specs/        escopo e critérios de aceite
 docs/         imagens do README
 vercel.json   cabeçalhos de segurança e a rota /app
 ```
 
-Stack: Vite, Tailwind CSS, PeerJS, qrcode-generator.
+Stack: Vite, Tailwind CSS, PeerJS, qrcode-generator. App Windows: .NET 10, WinForms, WebView2, WebGL2, MediaPipe, Inno Setup, UnityCapture.
 
 ## Licença
 
