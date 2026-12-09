@@ -70,9 +70,11 @@ export function phone(app, id) {
   function command(name) {
     if (name === 'girar') view = { ...view, rot: (view.rot + 90) % 360 }
     else if (name === 'espelhar') view = { ...view, mirror: !view.mirror }
+    else if (name === 'qualidade') view = { ...view, hd: !view.hd }
     else return
     localStorage.setItem('gaveta-cam-view', JSON.stringify(view))
     showView()
+    if (name === 'qualidade') startCamera() // reabre a câmera no novo tamanho
     for (const conn of conns) if (conn.open) conn.send({ view })
   }
   showView()
@@ -92,7 +94,7 @@ export function phone(app, id) {
       // iOS só abre outra câmera depois de soltar a atual
       stream?.getTracks().forEach((t) => t.stop())
       stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: { facingMode: facing, width: { ideal: view.hd ? 1920 : 1280 }, height: { ideal: view.hd ? 1080 : 720 } },
         audio: false,
       })
       video.srcObject = stream

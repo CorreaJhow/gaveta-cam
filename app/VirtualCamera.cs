@@ -8,7 +8,7 @@ namespace GavetaCam;
 /// </summary>
 sealed class VirtualCamera : IDisposable
 {
-    public const int Width = 1280, Height = 720, FrameBytes = Width * Height * 4;
+    public const int MaxBytes = 1920 * 1080 * 4;
     const int HeaderBytes = 32, TimeoutMs = 1000, ResizeLinear = 1;
 
     // quem envia cria o "Want"; o resto é criado pelo filtro quando um programa abre a câmera
@@ -30,19 +30,21 @@ sealed class VirtualCamera : IDisposable
     }
 
     /// <returns>false enquanto nenhum programa abriu a câmera.</returns>
-    public unsafe bool Send(IntPtr rgba)
+    public unsafe bool Send(IntPtr rgba, int width, int height)
     {
+        var bytes = width * height * 4;
+        if (width <= 0 || height <= 0 || bytes > MaxBytes) return false;
         if (!Open()) return false;
         try { if (!mutex!.WaitOne(100)) return false; }
         catch (AbandonedMutexException) { } // o leitor morreu com a trava: ela agora é nossa
         try
         {
-            if (view!.ReadUInt32(0) < FrameBytes) return false;
-            int[] header = [Width, Height, Width, 0 /* UINT8 */, ResizeLinear, 0 /* sem espelho */, TimeoutMs];
+            if (view!.ReadUInt32(0) < bytes) return false;
+            int[] header = [width, height, width, 0 /* UINT8 */, ResizeLinear, 0 /* sem espelho */, TimeoutMs];
             view.WriteArray(4, header, 0, header.Length);
             byte* target = null;
             view.SafeMemoryMappedViewHandle.AcquirePointer(ref target);
-            try { Buffer.MemoryCopy((void*)rgba, target + HeaderBytes, FrameBytes, FrameBytes); }
+            try { Buffer.MemoryCopy((void*)rgba, target + HeaderBytes, bytes, bytes); }
             finally { view.SafeMemoryMappedViewHandle.ReleasePointer(); }
         }
         finally { mutex!.ReleaseMutex(); }

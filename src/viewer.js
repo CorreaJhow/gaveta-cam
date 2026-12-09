@@ -5,14 +5,14 @@ import { DEFAULT_VIEW, applyView, parseView } from './view.js'
 
 const STALL_MS = 8000
 
-async function framesDecoded(call) {
+async function inbound(call) {
   const stats = await call?.peerConnection?.getStats()
-  for (const s of stats?.values() ?? []) if (s.type === 'inbound-rtp' && s.kind === 'video') return s.framesDecoded
-  return 0
+  for (const s of stats?.values() ?? []) if (s.type === 'inbound-rtp' && s.kind === 'video') return s
+  return null
 }
 
 // Um único critério de saúde: quadros chegando. Parou por STALL_MS, refaz tudo.
-export function watch(id, video, onStatus) {
+export function watch(id, video, onStatus, onStats) {
   let peer, conn, call, frames, since, answered, error
   let failures = 0
   applyView(video, DEFAULT_VIEW)
@@ -44,7 +44,9 @@ export function watch(id, video, onStatus) {
   }
 
   async function check() {
-    const now = await framesDecoded(call).catch(() => 0)
+    const stats = await inbound(call).catch(() => null)
+    const now = stats?.framesDecoded ?? 0
+    onStats?.(now > frames ? { width: video.videoWidth, height: video.videoHeight, fps: Math.round(stats.framesPerSecond ?? 0) } : null)
     if (now > frames) {
       frames = now
       since = Date.now()
@@ -67,7 +69,7 @@ export function watch(id, video, onStatus) {
   check()
 
   return {
-    // 'girar' ou 'espelhar'; sem celular conectado não faz nada
+    // 'girar', 'espelhar' ou 'qualidade'; sem celular conectado não faz nada
     send: (command) => conn?.open && conn.send(command),
     // Manda o celular desligar este ID; resolve false se ele não confirmar
     revoke: () =>
