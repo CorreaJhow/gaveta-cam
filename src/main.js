@@ -41,8 +41,10 @@ function obs(id) {
   document.body.className = 'bg-transparent text-white'
   app.innerHTML = `
     <div class="fixed! inset-0 ${VIEW_BOX}"><video class="${VIEW_VIDEO}" autoplay muted playsinline></video></div>
+    <audio autoplay></audio>
     <p role="status" class="fixed bottom-2 left-2 rounded bg-black/70 px-2 py-1 text-sm empty:hidden"></p>`
-  watch(id, app.querySelector('video'), (msg) => (app.querySelector('p').textContent = msg))
+  const audio = app.querySelector('audio')
+  watch(id, app.querySelector('video'), (msg) => (app.querySelector('p').textContent = msg), null, null, (mic) => (audio.srcObject = mic))
 }
 
 function desktop() {
@@ -125,6 +127,18 @@ function desktop() {
             <button id="secrets" class="${button} md:ml-auto"></button>
             <button id="renew" class="${button}">${t('Gerar novo link', 'Generate new link')}</button>
           </div>
+          <div id="sound" class="flex flex-col gap-2 rounded-lg border-2 border-accent bg-surface p-3" hidden>
+            <label class="flex flex-wrap items-center gap-2 font-semibold">${t('Microfone do celular ligado. Tocar em:', 'Phone microphone is on. Play it on:')}
+              <select id="output" class="max-w-full rounded-lg border-2 border-line bg-surface p-2 font-normal">
+                <option value="off">${t('Não tocar', 'Do not play')}</option>
+                <option value="default">${t('Saída padrão do computador', 'Computer default output')}</option>
+              </select>
+              <button id="outputs" class="${button}">${t('Listar outras saídas', 'List other outputs')}</button>
+            </label>
+            <p id="soundnote" class="text-sm font-semibold empty:hidden"></p>
+            <p class="text-sm text-muted">${t('Para o Meet ou Zoom ouvirem, é preciso um cabo de áudio virtual instalado à parte (por exemplo, VB-CABLE): escolha o cabo aqui e, na chamada, use o cabo como microfone. Em caixas de som, o áudio pode dar eco.', 'For Meet or Zoom to hear it you need a virtual audio cable installed separately (VB-CABLE, for example): pick the cable here and use it as the microphone in the call. Speakers may cause echo.')}</p>
+            <audio></audio>
+          </div>
           <details id="adjust" class="rounded-lg border-2 border-line bg-surface p-3">
             <summary class="cursor-pointer font-semibold">${t('Ajustar imagem', 'Adjust picture')}</summary>
             <div class="mt-3 grid gap-3 sm:grid-cols-2">
@@ -186,6 +200,56 @@ function desktop() {
       input.disabled = (input.name === 'x' || input.name === 'y') && v.zoom === 1
     }
   }
+  const player = $('#sound audio')
+  const output = $('#output')
+  const note = (msg) => ($('#soundnote').textContent = msg)
+  async function playSound() {
+    if (output.value === 'off' || !player.srcObject) return player.pause()
+    try {
+      await player.setSinkId?.(output.value === 'default' ? '' : output.value)
+      await player.play()
+      note('')
+    } catch {
+      output.value = 'off'
+      player.pause()
+      note(t('Não consegui tocar nessa saída. Escolha de novo.', 'Could not play on that output. Pick it again.'))
+    }
+  }
+  const choose = (value) => {
+    output.value = [...output.options].some((o) => o.value === value) ? value : 'off'
+    playSound()
+  }
+  async function listOutputs() {
+    const devices = (await navigator.mediaDevices?.enumerateDevices()) ?? []
+    for (const d of devices) {
+      if (d.kind !== 'audiooutput' || !d.label || ['default', 'communications'].includes(d.deviceId)) continue
+      if (![...output.options].some((o) => o.value === d.deviceId)) output.add(new Option(d.label, d.deviceId))
+    }
+    choose(localStorage.getItem('gaveta-cam-saida') ?? 'off')
+  }
+  output.onchange = () => {
+    localStorage.setItem('gaveta-cam-saida', output.value)
+    playSound()
+  }
+  // o navegador só mostra os nomes das saídas depois de liberar o microfone deste PC
+  $('#outputs').onclick = async () => {
+    try {
+      const probe = await navigator.mediaDevices.getUserMedia({ audio: true })
+      probe.getTracks().forEach((track) => track.stop())
+      await listOutputs()
+      note('')
+    } catch {
+      note(t('Para listar as saídas, o navegador pede acesso ao microfone deste computador (nada é gravado nem enviado). Sem isso, dá para usar a saída padrão.', 'To list outputs the browser asks for access to this computer\'s microphone (nothing is recorded or sent). Without it you can still use the default output.'))
+    }
+  }
+  listOutputs()
+  const hearPhone = (mic) => {
+    if (player.srcObject === mic) return
+    player.srcObject = mic
+    $('#sound').hidden = !mic
+    playSound()
+  }
+
   const { send, revoke } = watch(id, $('video'), (msg) => {
     $('[role=status]').textContent = msg
     if (!msg) $('#empty').hidden = true
@@ -193,7 +257,7 @@ function desktop() {
     live = !msg
   }, (s) => {
     $('#stats').textContent = s ? `${s.width}×${s.height} · ${s.fps} fps` : ''
-  }, showControls)
+  }, showControls, hearPhone)
 
   $('#flip').onclick = () => send('camera')
   $('#reset').onclick = () => send('padrao')

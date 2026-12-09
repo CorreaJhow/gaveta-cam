@@ -36,7 +36,7 @@ export const privacyItems = () => [
 export const limitItems = () => [
   t('Use o celular e o PC na mesma rede. Em redes diferentes (ex.: 4G), corporativas ou de visitante, pode não conectar. A biblioteca (PeerJS) já traz um STUN do Google e um relay TURN próprio, que retransmitiria o vídeo cifrado, mas esse relay não respondia em 08/12/2026.', 'Keep phone and PC on the same network. Across networks (e.g. mobile data), on corporate or guest Wi-Fi, it may not connect. The library (PeerJS) ships with a Google STUN server and its own TURN relay, which would forward the encrypted video, but that relay was not responding on 2026-12-08.'),
   t('A tela do celular precisa ficar ligada e a página aberta em primeiro plano.', 'The phone screen must stay on, with this page in the foreground.'),
-  t('Só vídeo, sem áudio. Precisa de internet.', 'Video only, no audio. Internet required.'),
+  t('O microfone começa desligado e só liga pelo botão no celular. Precisa de internet.', 'The microphone starts off and is only turned on with the button on the phone. Internet required.'),
 ]
 
 export const help = () => `

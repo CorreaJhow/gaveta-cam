@@ -12,7 +12,7 @@ await server?.listen()
 const launch = (...args) => chromium.launch({ channel: process.env.BROWSER || 'chrome', args })
 const fake = await launch('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream')
 // OBS é outro navegador: processo separado, sem localStorage do PC e sem ignorar certificado
-const obsBrowser = await launch()
+const obsBrowser = await launch('--autoplay-policy=no-user-gesture-required') // o OBS toca sem clique
 const errors = []
 const home = site ?? 'https://localhost:5283/'
 const counted = [] // requisições de analytics: { from: tela que mandou, text: URL + corpo }
@@ -54,7 +54,16 @@ try {
   }
 
   const obs = await open(obsBrowser, obsUrl) // abre antes do celular: tem que esperar e conectar sozinho
-  const cam = await open(fake, camUrl, tls)
+  const cam = await open(fake, null, tls)
+  await cam.addInitScript(() => {
+    const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+    window.audioAsked = 0
+    navigator.mediaDevices.getUserMedia = (c) => {
+      if (c.audio) window.audioAsked++
+      return real(c)
+    }
+  })
+  await cam.goto(camUrl)
   await cam.locator('#start').waitFor()
   assert.equal(await cam.locator('#flip').isVisible(), false, 'antes do toque só o botão de ligar')
   await new Promise((r) => setTimeout(r, 3000))
@@ -63,6 +72,7 @@ try {
   console.log('ok - link novo só transmite depois do toque')
   await cam.locator('#start').click()
   await playing(pc, 'PC recebe o vídeo')
+  assert.equal(await cam.evaluate(() => window.audioAsked), 0, 'ligar a câmera não pede microfone')
   await playing(obs, 'OBS recebe o vídeo')
   await pc.locator('#qr').waitFor({ state: 'hidden' })
   assert.equal(await pc.locator('input[readonly]').isVisible(), false, 'link do OBS escondido')
@@ -170,6 +180,53 @@ try {
   await playing(pc, 'novo link funciona; antigo desligado no celular e no OBS')
   await cam2.close()
 
+  // áudio: desligado por padrão, liga e desliga só no celular, sem mexer no vídeo
+  const mic = await open(fake, await pc.locator('#cam').getAttribute('href'), tls)
+  await mic.addInitScript(() => {
+    const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+    window.mics = []
+    navigator.mediaDevices.getUserMedia = async (c) => {
+      const stream = await real(c)
+      if (c.audio) window.mics.push(...stream.getAudioTracks())
+      return stream
+    }
+  })
+  await mic.reload()
+  const obs2 = await open(obsBrowser, await pc.locator('input[readonly]').inputValue())
+  await mic.locator('#start').click()
+  await playing(pc, 'vídeo sem microfone')
+  assert.equal(await mic.evaluate(() => window.mics.length), 0, 'nenhum pedido de microfone')
+  assert.equal(await pc.locator('#sound').isVisible(), false)
+
+  const hearing = (page) => page.waitForFunction(() => {
+    const audio = document.querySelector('audio')
+    return audio.srcObject?.getAudioTracks().length === 1 && !audio.paused && audio.currentTime > 0.5
+  }, null, { timeout: 40000 })
+  await mic.locator('#mic').click()
+  await mic.getByText('Microfone ligado').waitFor()
+  await pc.locator('#sound').waitFor()
+  await hearing(obs2)
+  assert.equal(await pc.locator('#output').inputValue(), 'off', 'PC não toca sem escolher')
+  assert.equal(await pc.evaluate(() => document.querySelector('audio').paused), true)
+  await pc.locator('#output').selectOption('default')
+  await hearing(pc)
+  await playing(pc, 'microfone ligado: som no PC e no OBS, vídeo segue')
+  await pc.locator('#outputs').click()
+  await pc.waitForFunction(() => document.querySelector('#output').options.length > 2)
+  const other = await pc.evaluate(() => document.querySelector('#output').options[2].value)
+  await pc.locator('#output').selectOption(other)
+  await hearing(pc)
+  await pc.waitForFunction((id) => document.querySelector('audio').sinkId === id, other, { timeout: 10000 })
+  console.log('ok - PC toca na saída escolhida')
+
+  await mic.locator('#mic').click()
+  await pc.locator('#sound').waitFor({ state: 'hidden' })
+  await obs2.waitForFunction(() => !document.querySelector('audio').srcObject)
+  assert.deepEqual(await mic.evaluate(() => window.mics.map((t) => t.readyState)), ['ended'])
+  await playing(pc, 'microfone desligado: faixa encerrada e vídeo segue')
+  await mic.close()
+  await obs2.close()
+
   const denied = await open(obsBrowser, null, tls)
   await denied.addInitScript(() => {
     navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('', 'NotAllowedError'))
@@ -211,7 +268,7 @@ try {
     assert.match(headers.get('content-security-policy'), /frame-ancestors 'none'/)
     assert.equal(headers.get('x-content-type-options'), 'nosniff')
     assert.equal(headers.get('referrer-policy'), 'no-referrer')
-    assert.equal(headers.get('permissions-policy'), 'camera=(self), microphone=()')
+    assert.equal(headers.get('permissions-policy'), 'camera=(self), microphone=(self)')
     console.log('ok - cabeçalhos de segurança')
 
     // query e fragmento têm que sair do que é contado
