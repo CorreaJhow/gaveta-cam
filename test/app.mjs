@@ -152,6 +152,21 @@ try {
     await pc.locator("#rotate").evaluate((b) => b.click())
     await pc.locator("#rotate").evaluate((b) => b.click()) // volta a 0: a escolha fica salva no celular
 
+    const slide = (name, value) =>
+      pc.locator(`#adjust input[name=${name}]`).evaluate((input, value) => {
+        input.value = value
+        input.dispatchEvent(new Event("input"))
+      }, String(value))
+    await slide("zoom", 2)
+    await slide("x", 1)
+    await colors("zoom e enquadramento à direita valem na câmera virtual", sides, ["azul", "azul"])
+    await slide("x", -1)
+    await colors("enquadramento à esquerda", sides, ["vermelho", "vermelho"])
+    await slide("bright", 0.5)
+    await colors("brilho vale na câmera virtual", sides, ["outra", "outra"])
+    await pc.locator("#reset").evaluate((b) => b.click())
+    await colors("voltar ao padrão na câmera virtual", sides, ["vermelho", "azul"])
+
     // ritmo de quadros que o app entrega à câmera, nas duas qualidades
     for (const [width, height] of [[1280, 720], [1920, 1080]]) {
       if (height === 1080) await pc.locator("#quality").evaluate((b) => b.click())

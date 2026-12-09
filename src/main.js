@@ -65,6 +65,10 @@ function desktop() {
       <div class="min-w-0 flex-1"><h2 class="text-2xl leading-tight font-bold">${title}</h2>${body}</div>
     </li>`
   const button = 'rounded-lg border-2 border-line bg-surface px-4 py-2 font-semibold hover:border-accent disabled:opacity-40'
+  const slider = (name, label, min, max) => `
+    <label class="flex flex-col gap-1 font-semibold">${label}
+      <input type="range" name="${name}" min="${min}" max="${max}" step="0.05" class="accent-accent disabled:opacity-40" />
+    </label>`
 
   app.innerHTML = `
     <header class="border-b border-line bg-surface">
@@ -114,12 +118,24 @@ function desktop() {
           </div>
           <p id="stats" class="font-mono text-sm text-muted empty:hidden"></p>
           <div class="flex flex-wrap gap-2">
+            <button id="flip" class="${button}">${t('Trocar câmera', 'Switch camera')}</button>
             <button id="rotate" class="${button}">${t('Girar 90°', 'Rotate 90°')}</button>
             <button id="mirror" class="${button}">${t('Espelhar', 'Mirror')}</button>
             <button id="quality" class="${button}">720p</button>
             <button id="secrets" class="${button} md:ml-auto"></button>
             <button id="renew" class="${button}">${t('Gerar novo link', 'Generate new link')}</button>
           </div>
+          <details id="adjust" class="rounded-lg border-2 border-line bg-surface p-3">
+            <summary class="cursor-pointer font-semibold">${t('Ajustar imagem', 'Adjust picture')}</summary>
+            <div class="mt-3 grid gap-3 sm:grid-cols-2">
+              ${slider('zoom', 'Zoom', 1, 4)}
+              ${slider('x', t('Mover para os lados', 'Move sideways'), -1, 1)}
+              ${slider('y', t('Mover para cima e baixo', 'Move up and down'), -1, 1)}
+              ${slider('bright', t('Brilho', 'Brightness'), 0.5, 1.5)}
+              ${slider('contrast', t('Contraste', 'Contrast'), 0.5, 1.5)}
+              <button id="reset" class="${button} self-end">${t('Voltar ao padrão', 'Reset')}</button>
+            </div>
+          </details>
           <p class="text-sm text-muted">${t('<b>Quem tiver o QR ou os links vê a sua câmera.</b> Não compartilhe nem mostre na live. "Gerar novo link" troca o QR e o link do OBS; os antigos deixam de valer.', '<b>Anyone with the QR code or links can see your camera.</b> Do not share them or show them on stream. "Generate new link" changes the QR code and the OBS link; the old ones stop working.')}</p>
         </section>
       </div>
@@ -131,7 +147,7 @@ function desktop() {
   if (window.chrome?.webview) $('ol > li:last-child').hidden = true
   $('#qr').innerHTML = qr.createSvgTag({ scalable: true })
   $('#cam').href = $('#cam').textContent = camUrl
-  $('input').value = obsUrl
+  $('input[readonly]').value = obsUrl
   // layer-*: o OBS lê da URL arrastada pra criar a fonte e tira antes de salvar
   $('#drag').href = `${obsBase}?layer-name=gaveta-cam&layer-width=1280&layer-height=720#obs=${id}`
   $('#drag').onclick = (e) => e.preventDefault()
@@ -160,6 +176,16 @@ function desktop() {
   $('#secrets').onclick = () => hideSecrets(!$('[data-secret]').hidden)
 
   let live = false
+  let view
+  const sliders = app.querySelectorAll('#adjust input')
+  const showControls = (v) => {
+    view = v
+    $('#quality').textContent = v.hd ? '1080p' : '720p'
+    for (const input of sliders) {
+      if (input !== document.activeElement) input.value = v[input.name] // não briga com quem está arrastando
+      input.disabled = (input.name === 'x' || input.name === 'y') && v.zoom === 1
+    }
+  }
   const { send, revoke } = watch(id, $('video'), (msg) => {
     $('[role=status]').textContent = msg
     if (!msg) $('#empty').hidden = true
@@ -167,8 +193,11 @@ function desktop() {
     live = !msg
   }, (s) => {
     $('#stats').textContent = s ? `${s.width}×${s.height} · ${s.fps} fps` : ''
-    $('#quality').textContent = $('video').dataset.hd ? '1080p' : '720p'
-  })
+  }, showControls)
+
+  $('#flip').onclick = () => send('camera')
+  $('#reset').onclick = () => send('padrao')
+  for (const input of sliders) input.oninput = () => send({ ajuste: { [input.name]: Number(input.value) } })
 
   $('#rotate').onclick = () => send('girar')
   $('#mirror').onclick = () => send('espelhar')

@@ -16,7 +16,7 @@ export function landing(app) {
   ]
   const features = [
     [t('Frontal ou traseira', 'Front or back camera'), t('Troque no próprio celular.', 'Switch right on the phone.')],
-    [t('Girar e espelhar', 'Rotate and mirror'), t('Pelo PC ou pelo celular, valendo também no OBS.', 'From the PC or the phone, applied in OBS too.')],
+    [t('Ajuste pelo PC', 'Adjust from the PC'), t('Troque a câmera, dê zoom, gire e acerte o brilho sem encostar no celular.', 'Switch camera, zoom, rotate and fix brightness without touching the phone.')],
     [t('Reconecta sozinho', 'Reconnects on its own'), t('Depois de uma queda ou de recarregar a página.', 'After a drop or a page reload.')],
     [t('Tela acesa', 'Screen stays on'), t('Onde o navegador permite. Onde não permite, ele avisa.', 'Where the browser allows it. Where it does not, you get a warning.')],
     [t('QR escondido na chamada', 'QR hidden during calls'), t('O QR e os links somem quando o vídeo chega.', 'The QR code and links disappear once video arrives.')],

@@ -2,7 +2,7 @@ import { Peer } from 'peerjs'
 import { peerError } from './errors.js'
 import { otherLanguage, switchLanguage, t } from './i18n.js'
 import { themeButton } from './theme.js'
-import { VIEW_BOX, VIEW_VIDEO, applyView, parseView } from './view.js'
+import { IMAGE_DEFAULTS, VIEW_BOX, VIEW_VIDEO, applyView, parseView } from './view.js'
 
 function cameraError(err) {
   if (err.name === 'NotAllowedError') return t('Permissão da câmera negada. Libere nas configurações do navegador para este site e toque em "Tentar de novo".', 'Camera permission denied. Allow it in the browser settings for this site and tap "Try again".')
@@ -57,25 +57,48 @@ export function phone(app, id) {
   }
   if (localStorage.getItem(revokedKey)) return showRevoked()
 
-  let facing = 'environment'
   let stream, peer, busy, revoked
+  let baseZoom = 1
   const calls = new Set()
   const conns = new Set()
 
   let view = parseView(JSON.parse(localStorage.getItem('gaveta-cam-view')))
-  const showView = () => {
-    applyView(video, view)
+  let shown = view // o que os visores recebem (com o zoom que sobrou pra eles)
+  let queue = Promise.resolve()
+
+  // Centralizado, usa o zoom da lente quando o navegador expõe (não perde nitidez).
+  // Pra mover o enquadramento, o zoom precisa ser digital.
+  async function frame() {
+    const track = stream?.getVideoTracks()[0]
+    const range = track?.getCapabilities?.().zoom
+    let digital = view.zoom
+    if (range) {
+      const lens = Math.min(range.max, Math.max(range.min, view.x || view.y ? baseZoom : baseZoom * view.zoom))
+      try {
+        await track.applyConstraints({ advanced: [{ zoom: lens }] })
+        digital = Math.max(1, (view.zoom * baseZoom) / lens)
+      } catch {} // recusou: fica tudo digital
+    }
+    shown = { ...view, digital }
+    applyView(video, shown)
     $('#mirror').ariaPressed = String(view.mirror)
+    for (const conn of conns) if (conn.open) conn.send({ view: shown })
   }
-  function command(name) {
-    if (name === 'girar') view = { ...view, rot: (view.rot + 90) % 360 }
-    else if (name === 'espelhar') view = { ...view, mirror: !view.mirror }
-    else if (name === 'qualidade') view = { ...view, hd: !view.hd }
+  const showView = () => (queue = queue.then(frame))
+
+  const cameraKey = () => `${view.front} ${view.hd}` // mudou: reabre a câmera
+  function command(msg) {
+    const before = cameraKey()
+    if (msg === 'girar') view = { ...view, rot: (view.rot + 90) % 360 }
+    else if (msg === 'espelhar') view = { ...view, mirror: !view.mirror }
+    else if (msg === 'qualidade') view = { ...view, hd: !view.hd }
+    else if (msg === 'camera') view = { ...view, front: !view.front }
+    else if (msg === 'padrao') view = parseView({ ...view, ...IMAGE_DEFAULTS, digital: 1 })
+    else if (msg?.ajuste) view = parseView({ ...view, ...msg.ajuste })
     else return
     localStorage.setItem('gaveta-cam-view', JSON.stringify(view))
     showView()
-    if (name === 'qualidade') startCamera() // reabre a câmera no novo tamanho
-    for (const conn of conns) if (conn.open) conn.send({ view })
+    if (cameraKey() !== before) startCamera()
   }
   showView()
   $('#rotate').onclick = () => command('girar')
@@ -90,15 +113,18 @@ export function phone(app, id) {
     if (busy || revoked) return
     busy = true
     $('#flip').disabled = true
+    const opening = cameraKey()
     try {
       // iOS só abre outra câmera depois de soltar a atual
       stream?.getTracks().forEach((t) => t.stop())
       stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facing, width: { ideal: view.hd ? 1920 : 1280 }, height: { ideal: view.hd ? 1080 : 720 } },
+        video: { facingMode: view.front ? 'user' : 'environment', width: { ideal: view.hd ? 1920 : 1280 }, height: { ideal: view.hd ? 1080 : 720 } },
         audio: false,
       })
       video.srcObject = stream
       const [track] = stream.getVideoTracks()
+      baseZoom = track.getSettings().zoom ?? 1
+      showView()
       track.onended = () => document.visibilityState === 'visible' && startCamera()
       for (const call of calls) await call.peerConnection?.getSenders()[0]?.replaceTrack(track)
       alertBox('')
@@ -111,8 +137,11 @@ export function phone(app, id) {
       status('')
       alertBox(cameraError(err))
       $('#retry').hidden = false
+      busy = false
+      return
     }
     busy = false
+    if (cameraKey() !== opening) startCamera() // pediram outra enquanto abria
   }
 
   // o padrão do WebRTC (uns 2,5 Mbps) borra o 720p; na rede local há banda de sobra
@@ -141,7 +170,7 @@ export function phone(app, id) {
       conn.on('close', drop)
       conns.add(conn)
       conn.on('close', () => conns.delete(conn))
-      conn.on('open', () => conn.send({ view }))
+      conn.on('open', () => conn.send({ view: shown }))
       conn.on('data', (msg) => {
         if (msg !== 'revogar') return command(msg)
         revoked = true
@@ -192,10 +221,7 @@ export function phone(app, id) {
   addEventListener('pagehide', () => peer?.destroy())
   addEventListener('pageshow', (e) => e.persisted && location.reload())
 
-  $('#flip').onclick = () => {
-    facing = facing === 'environment' ? 'user' : 'environment'
-    startCamera()
-  }
+  $('#flip').onclick = () => command('camera')
   $('#retry').onclick = startCamera
 
   keepAwake()

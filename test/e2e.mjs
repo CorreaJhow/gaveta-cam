@@ -44,7 +44,7 @@ try {
   const tls = { ignoreHTTPSErrors: !site } // publicado tem que ter certificado válido
   const pc = await open(fake, `${home}app`, tls)
   const camUrl = await pc.locator('#cam').getAttribute('href')
-  const obsUrl = await pc.locator('input').inputValue()
+  const obsUrl = await pc.locator('input[readonly]').inputValue()
   if (site) {
     assert.ok(camUrl.startsWith(`${site}#cam=gvc-`), camUrl)
     assert.ok(obsUrl.startsWith(`${site}#obs=gvc-`), obsUrl)
@@ -65,7 +65,7 @@ try {
   await playing(pc, 'PC recebe o vídeo')
   await playing(obs, 'OBS recebe o vídeo')
   await pc.locator('#qr').waitFor({ state: 'hidden' })
-  assert.equal(await pc.locator('input').isVisible(), false, 'link do OBS escondido')
+  assert.equal(await pc.locator('input[readonly]').isVisible(), false, 'link do OBS escondido')
   await pc.locator('#secrets').click()
   await new Promise((r) => setTimeout(r, 2500))
   assert.equal(await pc.locator('#qr').isVisible(), true, '"mostrar" não é desfeito sozinho')
@@ -106,6 +106,44 @@ try {
     await playing(pc, `${label} chega no PC e no OBS, com resolução e fps na tela`)
   }
 
+  // zoom, enquadramento, brilho e contraste pelo PC: valem nos três e sobrevivem a reload
+  const viewIs = (page, want) =>
+    page.waitForFunction((want) => {
+      const view = JSON.parse(document.querySelector('video').dataset.view || '{}')
+      return Object.entries(want).every(([k, v]) => view[k] === v)
+    }, want, { timeout: 60000 })
+  const slide = (name, value) => pc.locator(`#adjust input[name=${name}]`).fill(String(value))
+  await pc.locator('#adjust summary').click()
+  assert.equal(await pc.locator('#adjust input[name=x]').isDisabled(), true, 'sem zoom não há o que mover')
+  await slide('zoom', 2)
+  await viewIs(pc, { zoom: 2 })
+  const total = await cam.evaluate(() => {
+    const lens = document.querySelector('video').srcObject.getVideoTracks()[0].getSettings().zoom
+    return { lens: lens ?? null, digital: JSON.parse(document.querySelector('video').dataset.view).digital }
+  })
+  console.log('   zoom no celular:', JSON.stringify(total))
+  await slide('x', 1)
+  await slide('bright', 1.2)
+  await slide('contrast', 0.8)
+  const adjusted = { zoom: 2, digital: 2, x: 1, bright: 1.2, contrast: 0.8 }
+  for (const page of [pc, cam, obs]) await viewIs(page, adjusted)
+  assert.match(await obs.locator('video').getAttribute('style'), /scale\(2\).*brightness\(1\.2\) contrast\(0\.8\)/)
+  await cam.reload()
+  await new Promise((r) => setTimeout(r, 2000))
+  await playing(pc, 'PC reconectado')
+  for (const page of [pc, cam, obs]) await viewIs(page, adjusted)
+  console.log('ok - zoom, enquadramento, brilho e contraste valem nos três e persistem')
+  await pc.locator('#reset').click()
+  for (const page of [pc, cam, obs]) await viewIs(page, { zoom: 1, digital: 1, x: 0, bright: 1, contrast: 1, rot: 90, mirror: true })
+  console.log('ok - voltar ao padrão mantém girar e espelhar')
+
+  const trackId = () => cam.evaluate(() => document.querySelector('video').srcObject.getVideoTracks()[0].id)
+  const before = await trackId()
+  await pc.locator('#flip').click()
+  for (const page of [pc, cam, obs]) await viewIs(page, { front: false }) // a troca do começo ficou salva
+  await cam.waitForFunction((id) => document.querySelector('video').srcObject?.getVideoTracks()[0].id !== id, before)
+  await playing(pc, 'PC troca a câmera do celular e o vídeo segue')
+
   await cam.reload()
   await new Promise((r) => setTimeout(r, 2000))
   await playing(pc, 'PC reconecta após recarregar o celular')
@@ -114,7 +152,7 @@ try {
   await pc.reload()
   await playing(pc, 'volta após recarregar o PC')
   assert.equal(await pc.locator('#qr').isVisible(), false, 'reload não reexibe o QR')
-  assert.equal(await pc.locator('input').inputValue(), obsUrl, 'ID estável')
+  assert.equal(await pc.locator('input[readonly]').inputValue(), obsUrl, 'ID estável')
 
   pc.on('dialog', (d) => {
     if (d.type() === 'alert') errors.push(d.message())
@@ -122,7 +160,7 @@ try {
   })
   await pc.locator('#renew').click()
   await cam.getByText('Este link foi substituído').waitFor()
-  await pc.waitForFunction((old) => document.querySelector('input') && document.querySelector('input').value !== old, obsUrl)
+  await pc.waitForFunction((old) => document.querySelector('input[readonly]') && document.querySelector('input[readonly]').value !== old, obsUrl)
   assert.notEqual(await pc.locator('#cam').getAttribute('href'), camUrl)
   await cam.reload()
   await cam.getByText('Este link foi substituído').waitFor()

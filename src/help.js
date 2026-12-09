@@ -25,7 +25,7 @@ export const troubleItems = () => [
 ]
 
 export const privacyItems = () => [
-  t('<b>Quem tiver o link vê a sua câmera</b>, e também pode girar, espelhar e desligar (revogar) o link. Não há senha. Se vazar, gere um novo.', '<b>Anyone with the link can see your camera</b>, and can also rotate, mirror and revoke the link. There is no password. If it leaks, generate a new one.'),
+  t('<b>Quem tiver o link vê a sua câmera</b>, e também pode mexer na imagem, trocar a câmera e desligar (revogar) o link. Não há senha. Se vazar, gere um novo.', '<b>Anyone with the link can see your camera</b>, and can also adjust the picture, switch the camera and revoke the link. There is no password. If it leaks, generate a new one.'),
   t('<b>Nunca toque em "Ligar câmera" num link que outra pessoa mandou.</b>', '<b>Never tap "Start camera" on a link someone else sent you.</b>'),
   t('O pareamento (sinalização) passa pelo broker público do PeerJS, um terceiro que vê o ID do link e os endereços IP. Quem o opera poderia, em tese, usar o ID para se conectar à sua câmera.', 'Pairing (signaling) goes through the public PeerJS broker, a third party that sees the link ID and IP addresses. Its operator could in theory use the ID to connect to your camera.'),
   t('O WebRTC conecta os aparelhos direto: quem estiver do outro lado vê o seu endereço IP.', 'WebRTC connects devices directly: whoever is on the other end can see your IP address.'),

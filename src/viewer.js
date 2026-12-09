@@ -1,7 +1,7 @@
 import { Peer } from 'peerjs'
 import { peerError } from './errors.js'
 import { t } from './i18n.js'
-import { DEFAULT_VIEW, applyView, parseView } from './view.js'
+import { applyView, parseView } from './view.js'
 
 const STALL_MS = 8000
 
@@ -12,10 +12,14 @@ async function inbound(call) {
 }
 
 // Um único critério de saúde: quadros chegando. Parou por STALL_MS, refaz tudo.
-export function watch(id, video, onStatus, onStats) {
+export function watch(id, video, onStatus, onStats, onView) {
   let peer, conn, call, frames, since, answered, error
   let failures = 0
-  applyView(video, DEFAULT_VIEW)
+  const show = (view) => {
+    applyView(video, view)
+    onView?.(view)
+  }
+  show(parseView())
 
   function connect() {
     peer?.destroy()
@@ -27,7 +31,7 @@ export function watch(id, video, onStatus, onStats) {
     peer = new Peer()
     peer.on('open', () => {
       conn = peer.connect(id)
-      conn.on('data', (msg) => msg?.view && applyView(video, parseView(msg.view)))
+      conn.on('data', (msg) => msg?.view && show(parseView(msg.view)))
     })
     peer.on('call', (c) => {
       // só o celular pareado pode mandar vídeo pra cá
@@ -69,7 +73,7 @@ export function watch(id, video, onStatus, onStats) {
   check()
 
   return {
-    // 'girar', 'espelhar' ou 'qualidade'; sem celular conectado não faz nada
+    // 'girar', 'espelhar', 'qualidade', 'camera' ou { ajuste }; sem celular conectado não faz nada
     send: (command) => conn?.open && conn.send(command),
     // Manda o celular desligar este ID; resolve false se ele não confirmar
     revoke: () =>

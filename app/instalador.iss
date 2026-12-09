@@ -1,6 +1,6 @@
 ; Instalador do Gaveta Cam (Inno Setup 6). Gerado por empacotar.ps1.
 #define Nome "Gaveta Cam"
-#define Versao "2.2.0"
+#define Versao "2.3.0"
 
 [Setup]
 AppId={{9C0E6E1B-6B7A-4C53-9E0B-3C2C8F4B7D21}

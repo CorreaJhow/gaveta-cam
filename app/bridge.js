@@ -11,7 +11,7 @@
   const program = gl.createProgram()
   for (const [type, source] of [
     [gl.VERTEX_SHADER, 'in vec2 pos; in vec2 uv; out vec2 v; void main() { v = uv; gl_Position = vec4(pos, 0, 1); }'],
-    [gl.FRAGMENT_SHADER, 'precision mediump float; in vec2 v; uniform sampler2D tex; out vec4 color; void main() { color = texture(tex, v); }'],
+    [gl.FRAGMENT_SHADER, 'precision mediump float; in vec2 v; uniform sampler2D tex; uniform float bright; uniform float contrast; out vec4 color; void main() { color = vec4((min(texture(tex, v).rgb * bright, 1.0) - 0.5) * contrast + 0.5, 1); }'],
   ]) {
     const shader = gl.createShader(type)
     gl.shaderSource(shader, '#version 300 es\n' + source)
@@ -20,6 +20,8 @@
   }
   gl.linkProgram(program)
   gl.useProgram(program)
+  const brightAt = gl.getUniformLocation(program, 'bright')
+  const contrastAt = gl.getUniformLocation(program, 'contrast')
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
   for (const [name, offset] of [['pos', 0], ['uv', 8]]) {
     const at = gl.getAttribLocation(program, name)
@@ -32,10 +34,12 @@
   setInterval(() => {
     const video = document.querySelector('video')
     if (!shared || busy || !video?.videoWidth || video.readyState < 2) return
-    // girar, espelhar e qualidade vêm do que o site aplica no vídeo
-    const rot = (Number(/rotate\((\d+)deg\)/.exec(video.style.transform)?.[1] ?? 0) * Math.PI) / 180
-    const mirror = video.style.transform.includes('scaleX(-1)') ? -1 : 1
-    const [W, H] = video.dataset.hd ? [1920, 1080] : [1280, 720]
+    // os ajustes são os mesmos que o site aplica no vídeo
+    const view = JSON.parse(video.dataset.view || '{}')
+    const rot = ((view.rot ?? 0) * Math.PI) / 180
+    const mirror = view.mirror ? -1 : 1
+    const zoom = view.digital ?? 1
+    const [W, H] = view.hd ? [1920, 1080] : [1280, 720]
     if (canvas.width !== W) [canvas.width, canvas.height] = [W, H]
     const cos = Math.round(Math.cos(rot)), sin = Math.round(Math.sin(rot))
     const [vw, vh] = [video.videoWidth, video.videoHeight]
@@ -44,10 +48,14 @@
     // 4 cantos: gira no sentido horário, espelha na horizontal da tela e encaixa no quadro
     const corners = [[0, 0], [1, 0], [0, 1], [1, 1]].flatMap(([u, v]) => {
       const x = (u - 0.5) * vw, y = (v - 0.5) * vh
-      return [(mirror * (x * cos - y * sin) * scale * 2) / W, (-(x * sin + y * cos) * scale * 2) / H, u, v]
+      const px = (mirror * (x * cos - y * sin) * scale * 2) / W
+      const py = (-(x * sin + y * cos) * scale * 2) / H
+      return [px * zoom - (view.x ?? 0) * (zoom - 1), py * zoom + (view.y ?? 0) * (zoom - 1), u, v]
     })
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(corners), gl.STREAM_DRAW)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video)
+    gl.uniform1f(brightAt, view.bright ?? 1)
+    gl.uniform1f(contrastAt, view.contrast ?? 1)
     gl.viewport(0, 0, W, H)
     gl.clearColor(0, 0, 0, 1)
     gl.clear(gl.COLOR_BUFFER_BIT)
