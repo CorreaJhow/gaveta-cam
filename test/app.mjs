@@ -172,6 +172,8 @@ try {
 
     // desfoque: sem ninguém na imagem tudo é fundo, então a divisa vermelho/azul se mistura
     const edge = [[0.495, 0.3]]
+    // a escolha fica salva entre rodadas: começa sempre desligado
+    await pc.locator("#blur").evaluate((b) => b.ariaPressed === "true" && b.click())
     await colors("sem desfoque a divisa é nítida", edge, ["vermelho"])
     await pc.locator("#blur").evaluate((b) => b.click())
     await colors("desfoque vale na câmera virtual", edge, ["outra"])
