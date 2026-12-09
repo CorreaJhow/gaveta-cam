@@ -51,7 +51,7 @@ A câmera usa o filtro DirectShow do [UnityCapture](https://github.com/schelling
 
 ## O que faz
 
-- Câmera frontal ou traseira, giro de 90 em 90°, espelhamento, 720p ou 1080p. Girar e espelhar valem também no link do OBS e persistem ao recarregar.
+- Câmera frontal ou traseira, giro de 90 em 90°, espelhamento, 720p ou 1080p. Pelo PC dá para trocar a câmera, dar zoom, mover o enquadramento e ajustar brilho e contraste. Tudo vale também no link do OBS e na câmera virtual, e persiste ao recarregar.
 - Reconecta sozinho depois de quedas e recarregamentos.
 - Mantém a tela do celular acesa onde o navegador suporta Wake Lock, e avisa onde não suporta.
 - Esconde o QR code e os links quando o vídeo chega, para não vazarem ao compartilhar a tela.
@@ -70,7 +70,7 @@ celular (dono do ID aleatório) ──vídeo WebRTC──▶ página do PC
 
 ## Privacidade e segurança
 
-- **Quem tiver o link (QR, link da câmera ou do OBS) vê a sua câmera** enquanto a página do celular estiver aberta, e também pode girar, espelhar e revogar. Não há senha.
+- **Quem tiver o link (QR, link da câmera ou do OBS) vê a sua câmera** enquanto a página do celular estiver aberta, e também pode mexer na imagem, trocar a câmera e revogar. Não há senha.
 - **Nunca toque em "Ligar câmera" num link que outra pessoa mandou.** A câmera só liga depois desse toque; recarregar a aba reconecta, abrir o link de novo pede o toque outra vez.
 - O ID de pareamento tem 128 bits aleatórios, fica no navegador do PC e vai no fragmento da URL (`#`), que não é enviado ao servidor do site.
 - **O pareamento passa pelo broker público do [PeerJS](https://peerjs.com)**, um terceiro. Ele vê o ID, os IPs e os metadados da conexão. Quem o opera poderia, em tese, usar o ID para se conectar à sua câmera.

@@ -51,7 +51,7 @@ The camera uses the DirectShow filter from [UnityCapture](https://github.com/sch
 
 ## What it does
 
-- Front or back camera, rotate in 90° steps, mirror, 720p or 1080p. Rotation and mirroring also apply to the OBS link and survive reloads.
+- Front or back camera, rotate in 90° steps, mirror, 720p or 1080p. From the PC you can also switch camera, zoom, move the frame and adjust brightness and contrast. These apply to the OBS link and the virtual camera too, and survive reloads.
 - Reconnects on its own after drops and page reloads.
 - Keeps the phone screen on where the browser supports Wake Lock, and warns where it does not.
 - Hides the QR code and links once video arrives, so they do not leak in a screen share.
@@ -70,7 +70,7 @@ A static site with no backend of its own. Each viewer gets its own video call, s
 
 ## Privacy and security
 
-- **Anyone with the link (QR, camera link or OBS link) can watch your camera** while the phone page is open, and can also rotate, mirror and revoke it. There is no password.
+- **Anyone with the link (QR, camera link or OBS link) can watch your camera** while the phone page is open, and can also adjust the picture, switch the camera and revoke it. There is no password.
 - **Never tap "Start camera" on a link someone else sent you.** The camera only starts after that tap; reloading the tab reconnects, opening the link again asks again.
 - The pairing ID is 128 random bits, stored in the PC browser and passed in the URL fragment (`#`), which is not sent to the web server.
 - **Pairing goes through the public [PeerJS](https://peerjs.com) broker**, a third party. It sees the ID, IP addresses and connection metadata. Its operator could in theory use the ID to connect to your camera.
