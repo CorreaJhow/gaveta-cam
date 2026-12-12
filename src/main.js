@@ -120,6 +120,7 @@ function desktop() {
           </div>
           <p id="stats" class="font-mono text-sm text-muted empty:hidden"></p>
           <div class="flex flex-wrap gap-2">
+            <button id="pause" class="${button} aria-pressed:border-accent aria-pressed:bg-soft" aria-pressed="false">${t('Pausar', 'Pause')}</button>
             <button id="flip" class="${button}">${t('Trocar câmera', 'Switch camera')}</button>
             <button id="rotate" class="${button}">${t('Girar 90°', 'Rotate 90°')}</button>
             <button id="mirror" class="${button}">${t('Espelhar', 'Mirror')}</button>
@@ -197,6 +198,8 @@ function desktop() {
   const showControls = (v) => {
     view = v
     $('#quality').textContent = v.hd ? '1080p' : '720p'
+    $('#pause').ariaPressed = String(v.paused)
+    $('#pause').textContent = v.paused ? t('Retomar', 'Resume') : t('Pausar', 'Pause')
     for (const input of sliders) {
       if (input !== document.activeElement) input.value = v[input.name] // não briga com quem está arrastando
       input.disabled = (input.name === 'x' || input.name === 'y') && v.zoom === 1
@@ -268,13 +271,14 @@ function desktop() {
 
   const { send, revoke } = watch(id, $('video'), (msg) => {
     $('[role=status]').textContent = msg
-    if (!msg) $('#empty').hidden = true
+    $('#empty').hidden = Boolean($('video').srcObject)
     if (!msg && !live) hideSecrets(true)
     live = !msg
   }, (s) => {
     $('#stats').textContent = s ? `${s.width}×${s.height} · ${s.fps} fps` : ''
   }, showControls, hearPhone)
 
+  $('#pause').onclick = () => send('pausar')
   $('#flip').onclick = () => send('camera')
   $('#reset').onclick = () => send('padrao')
   for (const input of sliders) input.oninput = () => send({ ajuste: { [input.name]: Number(input.value) } })

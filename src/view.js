@@ -11,6 +11,7 @@ export function parseView(v) {
     mirror: v?.mirror === true,
     hd: v?.hd === true,
     front: v?.front === true,
+    paused: v?.paused === true,
     zoom,
     digital: between(v?.digital, 1, 4, zoom), // parte do zoom que a lente não fez
     x: between(v?.x, -1, 1, 0), // enquadramento: -1 esquerda/cima, 1 direita/baixo

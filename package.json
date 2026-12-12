@@ -1,6 +1,6 @@
 {
   "name": "gaveta-cam",
-  "version": "1.0.0",
+  "version": "2.5.0",
   "description": "Turn a spare phone into a camera for your PC, right in the browser (WebRTC).",
   "homepage": "https://gaveta-cam.vercel.app",
   "repository": "github:CorreaJhow/gaveta-cam",

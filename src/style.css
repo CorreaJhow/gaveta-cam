@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* celular deitado: pouca altura pra empilhar vídeo e botões */
+@custom-variant deitado (@media (orientation: landscape) and (max-height: 500px));
+
 /* paleta: ink #0b0f14 · navy #0b1a5c · royal #2f5bff · lime #d4f53c · branco.
    Lime nunca é texto sobre fundo claro. */
 :root {

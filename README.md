@@ -58,6 +58,8 @@ The camera uses the DirectShow filter from [UnityCapture](https://github.com/sch
 - **720p or 1080p**, with the resolution and frame rate shown on the PC.
 - **Control it from the PC:** switch front/back camera, rotate, mirror, zoom, move the frame, brightness and contrast. The choices apply to every viewer and survive reloads.
 - **Optional microphone**, off by default and turned on only from the phone. Pick the output on the PC.
+- **Pause** from the PC or the phone: black picture and muted microphone, without dropping the connection.
+- **Dark screen** on the phone: keeps streaming with a black screen.
 - Reconnects on its own after drops and page reloads.
 - Keeps the phone screen on where the browser supports Wake Lock, and warns where it does not.
 - Hides the QR code and links once video arrives, so they do not leak in a screen share. **Generate new link** invalidates the previous one.

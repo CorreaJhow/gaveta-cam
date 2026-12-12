@@ -36,7 +36,10 @@ async function open(browser, url, options) {
 async function playing(page, label) {
   await page.waitForFunction(() => document.querySelector('video')?.videoWidth > 0, null, { timeout: 40000 })
   const before = await page.evaluate(() => document.querySelector('video').getVideoPlaybackQuality().totalVideoFrames)
-  await page.waitForFunction((n) => Math.abs(document.querySelector('video').getVideoPlaybackQuality().totalVideoFrames - n) > 10, before, { timeout: 40000 })
+  await page.waitForFunction((n) => {
+    const video = document.querySelector('video') // sem imagem o contador zera: não conta como tocando
+    return video.videoWidth > 0 && Math.abs(video.getVideoPlaybackQuality().totalVideoFrames - n) > 10
+  }, before, { timeout: 40000 })
   console.log('ok -', label)
 }
 
@@ -147,6 +150,44 @@ try {
   for (const page of [pc, cam, obs]) await viewIs(page, { zoom: 1, digital: 1, x: 0, bright: 1, contrast: 1, rot: 90, mirror: true })
   console.log('ok - voltar ao padrão mantém girar e espelhar')
 
+  // pausar: todos ficam pretos sem reconectar, a pausa sobrevive a recarregar o celular
+  const brightness = (page) => page.evaluate(() => {
+    const video = document.querySelector('video')
+    const canvas = new OffscreenCanvas(32, 18)
+    const ctx = canvas.getContext('2d')
+    ctx.drawImage(video, 0, 0, 32, 18)
+    return ctx.getImageData(0, 0, 32, 18).data.reduce((sum, v, i) => (i % 4 === 3 ? sum : sum + v), 0) / (32 * 18 * 3)
+  })
+  const until = async (page, dark) => {
+    for (let i = 0; i < 60; i++) {
+      if ((await brightness(page)) < 8 === dark) return
+      await page.waitForTimeout(500)
+    }
+    assert.fail(dark ? 'não ficou preto' : 'a imagem não voltou')
+  }
+  await pc.locator('#pause').click()
+  for (const page of [pc, obs]) await until(page, true)
+  await cam.getByText('Pausado').waitFor()
+  await cam.reload()
+  await cam.getByText('Pausado').waitFor()
+  await viewIs(pc, { paused: true })
+  await playing(pc, 'pausado: quadros pretos seguem chegando, sem reconectar')
+  await until(pc, true)
+  await pc.locator('#flip').click()
+  await viewIs(cam, { paused: true, front: false })
+  await until(pc, true)
+  await pc.locator('#flip').click() // volta pra frontal, que o resto do teste espera
+  await viewIs(cam, { paused: true, front: true })
+  await cam.locator('#pause').click()
+  for (const page of [pc, obs]) await until(page, false)
+  console.log('ok - pausar e retomar no PC e no celular, mesmo trocando de câmera')
+
+  await cam.locator('#dim').click()
+  await cam.locator('#dark').waitFor()
+  await playing(pc, 'tela escura: o vídeo segue no PC')
+  await cam.locator('#dark').click()
+  await cam.locator('#dark').waitFor({ state: 'hidden' })
+
   const trackId = () => cam.evaluate(() => document.querySelector('video').srcObject.getVideoTracks()[0].id)
   const before = await trackId()
   await pc.locator('#flip').click()
@@ -179,6 +220,47 @@ try {
   await cam2.locator('#start').click()
   await playing(pc, 'novo link funciona; antigo desligado no celular e no OBS')
   await cam2.close()
+
+  // revogar no meio de uma troca de câmera: nada pode ficar ligado
+  const slow = await open(fake, null, tls)
+  await slow.addInitScript(() => {
+    const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+    window.tracks = []
+    navigator.mediaDevices.getUserMedia = async (c) => {
+      if (window.tracks.length) await new Promise((r) => setTimeout(r, 4000))
+      const stream = await real(c)
+      window.tracks.push(...stream.getTracks())
+      return stream
+    }
+  })
+  const link = await pc.locator('#cam').getAttribute('href')
+  await slow.goto(link)
+  await slow.locator('#start').click()
+  await playing(pc, 'celular lento conectado')
+  await slow.locator('#flip').click()
+  await slow.locator('#dim').click()
+  await pc.locator('#renew').click()
+  await slow.getByText('Este link foi substituído').waitFor()
+  await slow.waitForFunction(() => window.tracks.length === 2 && window.tracks.every((t) => t.readyState === 'ended'), null, { timeout: 15000 })
+  assert.equal(await slow.locator('#controls').isVisible(), false)
+  assert.equal(await slow.locator('#dark').isVisible(), false, 'revogado: a tela escura sai')
+  await pc.waitForFunction((old) => document.querySelector('#cam')?.href && document.querySelector('#cam').href !== old, link)
+  console.log('ok - revogar durante a troca de câmera não deixa a câmera ligada')
+  await slow.close()
+
+  // celular deitado e preferência estragada no navegador
+  const lying = await open(fake, null, { ...tls, viewport: { width: 844, height: 390 } })
+  await lying.addInitScript(() => localStorage.setItem('gaveta-cam-view', '{estragado'))
+  await lying.goto(await pc.locator('#cam').getAttribute('href'))
+  await lying.locator('#start').click()
+  await playing(pc, 'preferência estragada não derruba a página do celular')
+  assert.ok((await lying.locator('video').evaluate((v) => v.parentElement.clientHeight)) > 300, 'deitado, o vídeo ocupa a altura')
+  if (process.env.PRINTS) await lying.screenshot({ path: `${process.env.PRINTS}/deitado.png` })
+  console.log('ok - deitado, vídeo e botões ficam lado a lado')
+  await lying.close()
+  await pc.waitForFunction(() => !document.querySelector('video').srcObject, null, { timeout: 40000 })
+  await pc.locator('#empty').waitFor()
+  console.log('ok - celular saiu: o PC limpa o último quadro')
 
   // áudio: desligado por padrão, liga e desliga só no celular, sem mexer no vídeo
   const mic = await open(fake, await pc.locator('#cam').getAttribute('href'), tls)
@@ -218,6 +300,12 @@ try {
   await hearing(pc)
   await pc.waitForFunction((id) => document.querySelector('audio').sinkId === id, other, { timeout: 10000 })
   console.log('ok - PC toca na saída escolhida')
+
+  await mic.locator('#pause').click()
+  await mic.waitForFunction(() => window.mics.every((t) => !t.enabled))
+  await mic.locator('#pause').click()
+  await mic.waitForFunction(() => window.mics.every((t) => t.enabled))
+  console.log('ok - pausar também cala o microfone')
 
   await mic.locator('#mic').click()
   await pc.locator('#sound').waitFor({ state: 'hidden' })

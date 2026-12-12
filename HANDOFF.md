@@ -1,7 +1,7 @@
-# Handoff — 08/12/2026
+# Handoff — 12/12/2026
 
-**Publicado:** v2.4.0 (instalador único, 1080p, controles pelo PC, microfone opcional, fundo desfocado) e site na Vercel. As cinco features do roadmap estão na `main`, testadas pelo Jhow com iPhone.
+**Publicado:** v2.5.0 (revisão geral, Pausar e tela escura) e site na Vercel. Levantamento em `specs/2026-12-12-revisao/LEVANTAMENTO.md`.
 
-**Sem teste ainda:** Zoom, Android, PC que nunca teve o projeto, microfone no Meet com cabo de áudio virtual, 1080p com desfoque.
+**Sem teste ainda:** no iPhone, pausar, tela escura e layout deitado; Zoom, Android, PC que nunca teve o projeto, microfone no Meet com cabo de áudio virtual.
 
-**Nova versão:** `npm ci`, `app/empacotar.ps1`, Release com `dist/GavetaCam-Setup.exe` e `npx vercel deploy --prod`. O `npm run build` apaga `dist/`: empacote por último.
+**Nova versão:** versão no `app/GavetaCam.csproj` e `package.json`, `npm ci`, `app/empacotar.ps1`, Release com `dist/GavetaCam-Setup.exe` e `npx vercel deploy --prod`. O `npm run build` apaga `dist/`: empacote por último.
