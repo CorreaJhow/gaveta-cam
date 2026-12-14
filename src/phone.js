@@ -14,16 +14,24 @@ function cameraError(err) {
 // O celular é o dono do ID: cada visor (PC, OBS) conecta nele e recebe uma chamada
 export function phone(app, id) {
   app.innerHTML = `
-    <main class="flex h-dvh flex-col gap-2 p-3">
+    <main class="flex h-dvh flex-col gap-2 p-3 deitado:grid deitado:grid-cols-[1fr_18rem] deitado:grid-rows-[auto_minmax(0,1fr)]">
+      <div class="flex flex-col gap-2 deitado:col-start-2">
       <p role="status" class="text-center text-lg">${t('Abrindo a câmera…', 'Opening the camera…')}</p>
       <p role="alert" class="rounded bg-red-900 p-2 text-sm text-white empty:hidden"></p>
+      <p id="paused" class="rounded bg-amber-900 p-2 text-center font-semibold text-white empty:hidden"></p>
       <p id="miclive" class="rounded bg-red-700 p-2 text-center font-semibold text-white empty:hidden"></p>
       <p id="wake" class="rounded bg-amber-900 p-2 text-sm text-white empty:hidden"></p>
-      <div class="${VIEW_BOX} min-h-0 flex-1 rounded-2xl bg-ink"><video class="${VIEW_VIDEO}" autoplay muted playsinline></video></div>
+      </div>
+      <div class="${VIEW_BOX} min-h-0 flex-1 rounded-2xl bg-ink deitado:col-start-1 deitado:row-span-2 deitado:row-start-1"><video class="${VIEW_VIDEO}" autoplay muted playsinline></video></div>
+      <div class="flex flex-col gap-2 deitado:col-start-2 deitado:min-h-0 deitado:overflow-y-auto">
       <div id="controls" class="flex flex-col gap-2" hidden>
       <div class="flex gap-2">
         <button id="rotate" class="flex-1 rounded-xl border-2 border-line bg-surface p-3 text-lg">${t('Girar 90°', 'Rotate 90°')}</button>
         <button id="mirror" class="flex-1 rounded-xl border-2 border-line bg-surface p-3 text-lg aria-pressed:border-accent aria-pressed:bg-soft" aria-pressed="false">${t('Espelhar', 'Mirror')}</button>
+      </div>
+      <div class="flex gap-2">
+        <button id="pause" class="flex-1 rounded-xl border-2 border-line bg-surface p-3 text-lg aria-pressed:border-accent aria-pressed:bg-soft" aria-pressed="false">${t('Pausar', 'Pause')}</button>
+        <button id="dim" class="flex-1 rounded-xl border-2 border-line bg-surface p-3 text-lg">${t('Tela escura', 'Dark screen')}</button>
       </div>
       <button id="mic" class="rounded-xl border-2 border-line bg-surface p-3 text-lg aria-pressed:border-accent aria-pressed:bg-soft disabled:opacity-40" aria-pressed="false">${t('Ligar microfone', 'Turn microphone on')}</button>
       <button id="flip" class="rounded-xl bg-btn p-4 text-lg font-semibold text-btn-fg disabled:opacity-40" disabled>${t('Trocar câmera (frente/trás)', 'Switch camera (front/back)')}</button>
@@ -32,11 +40,17 @@ export function phone(app, id) {
       <button id="retry" class="rounded-xl bg-btn p-4 text-lg font-semibold text-btn-fg" hidden>${t('Tentar de novo', 'Try again')}</button>
       <p id="save" class="text-center text-xs text-muted" hidden>${t('Para voltar sem QR code: botão Compartilhar → "Adicionar à Tela de Início".', 'To come back without the QR code: Share button → "Add to Home Screen".')}</p>
       <div class="flex justify-center gap-5 text-xs text-muted">${themeButton()}<a id="lang" href="" class="underline">${otherLanguage}</a></div>
+      </div>
+      <button id="dark" class="fixed inset-0 z-10 bg-black p-6 text-center text-neutral-500" hidden></button>
     </main>`
   const $ = (s) => app.querySelector(s)
   const video = $('video')
   const status = (msg) => ($('[role=status]').textContent = msg)
-  const alertBox = (msg) => ($('[role=alert]').textContent = msg)
+  // um aviso não pode ficar escondido atrás da tela escura
+  const alertBox = (msg) => {
+    $('[role=alert]').textContent = msg
+    if (msg) $('#dark').hidden = true
+  }
   $('#lang').onclick = (e) => {
     e.preventDefault()
     switchLanguage()
@@ -56,15 +70,20 @@ export function phone(app, id) {
     alertBox(t('Este link foi substituído. Escaneie o QR code novo no PC.', 'This link was replaced. Scan the new QR code on the PC.'))
     video.srcObject = null
     app.querySelectorAll('button').forEach((b) => (b.hidden = true))
+    $('#controls').hidden = true
+    $('#paused').textContent = ''
   }
   if (localStorage.getItem(revokedKey)) return showRevoked()
 
-  let stream, peer, busy, revoked
+  let stream, mic, peer, busy, revoked
   let baseZoom = 1
   const calls = new Set()
   const conns = new Set()
 
-  let view = parseView(JSON.parse(localStorage.getItem('gaveta-cam-view')))
+  let view = parseView()
+  try {
+    view = parseView(JSON.parse(localStorage.getItem('gaveta-cam-view')))
+  } catch {} // valor estragado: fica o padrão
   let shown = view // o que os visores recebem (com o zoom que sobrou pra eles)
   let queue = Promise.resolve()
 
@@ -83,10 +102,19 @@ export function phone(app, id) {
     }
     shown = { ...view, digital }
     applyView(video, shown)
+    applyPause()
+    $('#pause').ariaPressed = String(view.paused)
+    $('#pause').textContent = view.paused ? t('Retomar', 'Resume') : t('Pausar', 'Pause')
+    $('#paused').textContent = view.paused ? t('Pausado: o PC vê uma tela preta, sem som.', 'Paused: the PC gets a black picture and no sound.') : ''
     $('#mirror').ariaPressed = String(view.mirror)
     for (const conn of conns) if (conn.open) conn.send({ view: shown })
   }
-  const showView = () => (queue = queue.then(frame))
+  // uma falha não pode travar a fila pros próximos ajustes
+  // faixa desligada manda preto (ou silêncio): nada sai do aparelho e a chamada continua de pé
+  function applyPause() {
+    for (const track of [...(stream?.getTracks() ?? []), ...(mic?.getTracks() ?? [])]) track.enabled = !view.paused
+  }
+  const showView = () => (queue = queue.then(frame).catch(console.error))
 
   const cameraKey = () => `${view.front} ${view.hd}` // mudou: reabre a câmera
   function command(msg) {
@@ -95,6 +123,7 @@ export function phone(app, id) {
     else if (msg === 'espelhar') view = { ...view, mirror: !view.mirror }
     else if (msg === 'qualidade') view = { ...view, hd: !view.hd }
     else if (msg === 'camera') view = { ...view, front: !view.front }
+    else if (msg === 'pausar') view = { ...view, paused: !view.paused }
     else if (msg === 'padrao') view = parseView({ ...view, ...IMAGE_DEFAULTS, digital: 1 })
     else if (msg?.ajuste) view = parseView({ ...view, ...msg.ajuste })
     else return
@@ -108,7 +137,6 @@ export function phone(app, id) {
 
   // Microfone: só liga pelo toque aqui no celular (quem só tem o link não liga) e não fica
   // salvo. Vai numa chamada separada, então o vídeo não muda.
-  let mic
   const micCalls = new Map()
   const callMic = (conn) => {
     if (!mic) return
@@ -137,7 +165,10 @@ export function phone(app, id) {
     if (mic) return stopMic()
     $('#mic').disabled = true
     try {
-      mic = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const opened = await navigator.mediaDevices.getUserMedia({ audio: true })
+      if (revoked) return opened.getTracks().forEach((t) => t.stop())
+      mic = opened
+      applyPause()
       mic.getAudioTracks()[0].onended = stopMic
       for (const conn of conns) if (conn.open) callMic(conn)
       alertBox('')
@@ -165,12 +196,16 @@ export function phone(app, id) {
         video: { facingMode: view.front ? 'user' : 'environment', width: { ideal: view.hd ? 1920 : 1280 }, height: { ideal: view.hd ? 1080 : 720 } },
         audio: false,
       })
+      // revogaram enquanto a câmera abria: ela não pode ficar ligada
+      if (revoked) return stream.getTracks().forEach((t) => t.stop())
+      applyPause() // antes de qualquer visor receber a faixa nova
       video.srcObject = stream
       const [track] = stream.getVideoTracks()
       baseZoom = track.getSettings().zoom ?? 1
       showView()
       track.onended = () => document.visibilityState === 'visible' && startCamera()
-      for (const call of calls) await call.peerConnection?.getSenders()[0]?.replaceTrack(track)
+      // um visor que caiu no meio da troca não pode derrubar os outros
+      for (const call of calls) await call.peerConnection?.getSenders()[0]?.replaceTrack(track).catch(() => {})
       alertBox('')
       $('#retry').hidden = true
       $('#flip').disabled = false
@@ -178,6 +213,7 @@ export function phone(app, id) {
       if (!peer) connect()
       showViewers()
     } catch (err) {
+      if (revoked) return
       status('')
       alertBox(cameraError(err))
       $('#retry').hidden = false
@@ -207,6 +243,7 @@ export function phone(app, id) {
       const call = peer.call(conn.peer, stream)
       const drop = () => {
         dropMic(conn)
+        conns.delete(conn)
         if (!calls.delete(call)) return
         call.close()
         showViewers()
@@ -214,7 +251,6 @@ export function phone(app, id) {
       calls.add(call)
       conn.on('close', drop)
       conns.add(conn)
-      conn.on('close', () => conns.delete(conn))
       conn.on('open', () => {
         conn.send({ view: shown })
         callMic(conn)
@@ -244,6 +280,7 @@ export function phone(app, id) {
     if (!peer || revoked) return
     if (peer.destroyed) {
       calls.clear()
+      conns.clear()
       micCalls.clear()
       connect()
     } else if (peer.disconnected) peer.reconnect()
@@ -272,6 +309,12 @@ export function phone(app, id) {
   addEventListener('pageshow', (e) => e.persisted && location.reload())
 
   $('#flip').onclick = () => command('camera')
+  $('#pause').onclick = () => command('pausar')
+  $('#dim').onclick = () => {
+    $('#dark').textContent = t('Transmitindo com a tela escura. Toque para voltar.', 'Streaming with a dark screen. Tap to go back.')
+    $('#dark').hidden = false
+  }
+  $('#dark').onclick = () => ($('#dark').hidden = true)
   $('#retry').onclick = startCamera
 
   keepAwake()

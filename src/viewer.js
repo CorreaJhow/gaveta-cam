@@ -13,7 +13,7 @@ async function inbound(call) {
 
 // Um único critério de saúde: quadros chegando. Parou por STALL_MS, refaz tudo.
 export function watch(id, video, onStatus, onStats, onView, onMic) {
-  let peer, conn, call, frames, since, answered, error
+  let peer, conn, call, frames, since, answered
   let failures = 0
   // o som só vale enquanto o celular diz que o microfone está ligado
   let micOn, micStream
@@ -27,12 +27,12 @@ export function watch(id, video, onStatus, onStats, onView, onMic) {
   function connect() {
     peer?.destroy()
     call = null
+    video.srcObject = null // sem o celular, o último quadro não pode ficar congelado na chamada
     frames = 0
     answered = false
     micOn = false
     micStream = null
     hear()
-    error = ''
     since = Date.now()
     peer = new Peer()
     peer.on('open', () => {
@@ -63,7 +63,7 @@ export function watch(id, video, onStatus, onStats, onView, onMic) {
       })
       c.answer()
     })
-    peer.on('error', (err) => onStatus((error = peerError(err))))
+    peer.on('error', (err) => onStatus(peerError(err)))
   }
 
   async function check() {

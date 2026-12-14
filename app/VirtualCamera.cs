@@ -11,10 +11,11 @@ sealed class VirtualCamera : IDisposable
     public const int MaxBytes = 1920 * 1080 * 4;
     const int HeaderBytes = 32, TimeoutMs = 1000, ResizeLinear = 1;
 
-    // quem envia cria o "Want"; o resto é criado pelo filtro quando um programa abre a câmera
+    // o filtro liga o "Want" a cada quadro que pede; o resto é criado por ele quando um programa abre a câmera
     readonly EventWaitHandle want = new(false, EventResetMode.AutoReset, "UnityCapture_Want");
     Mutex? mutex;
     EventWaitHandle? sent;
+    long askedAt;
     MemoryMappedFile? file;
     MemoryMappedViewAccessor? view;
 
@@ -29,11 +30,11 @@ sealed class VirtualCamera : IDisposable
         return true;
     }
 
-    /// <returns>false enquanto nenhum programa abriu a câmera.</returns>
+    /// <returns>false enquanto nenhum programa está lendo a câmera.</returns>
     public unsafe bool Send(IntPtr rgba, int width, int height)
     {
+        if (width <= 0 || height <= 0 || (long)width * height * 4 > MaxBytes) return false;
         var bytes = width * height * 4;
-        if (width <= 0 || height <= 0 || bytes > MaxBytes) return false;
         if (!Open()) return false;
         try { if (!mutex!.WaitOne(100)) return false; }
         catch (AbandonedMutexException) { } // o leitor morreu com a trava: ela agora é nossa
@@ -49,7 +50,8 @@ sealed class VirtualCamera : IDisposable
         }
         finally { mutex!.ReleaseMutex(); }
         sent!.Set();
-        return true;
+        if (want.WaitOne(0)) askedAt = Environment.TickCount64;
+        return askedAt != 0 && Environment.TickCount64 - askedAt < 2000;
     }
 
     public void Dispose()

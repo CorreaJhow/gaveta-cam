@@ -118,7 +118,7 @@ try {
     await cam.locator('#start').click()
     await pc.waitForFunction(() => document.querySelector('video')?.videoWidth > 0, null, { timeout: 40000 })
 
-    const page = await meet()
+    let page = await meet()
     await wait(3000)
     // espera a câmera virtual mostrar as cores esperadas em dois pontos
     const colors = async (label, points, expected) => {
@@ -201,6 +201,24 @@ try {
       await colors(`imagem certa em ${height}p`, sides, ["vermelho", "azul"])
     }
     await pc.locator("#quality").evaluate((b) => b.click()) // deixa em 720p
+
+    await pc.locator("#pause").evaluate((b) => b.click())
+    await colors("pausar deixa a câmera virtual preta", sides, ["preto", "preto"])
+    await pc.locator("#pause").evaluate((b) => b.click())
+    await colors("retomar volta a imagem", sides, ["vermelho", "azul"])
+
+    await page.close() // ninguém lendo: o app desacelera
+    await wait(5000)
+    const idle = await pc.evaluate(() => window.gavetaQuadros)
+    await wait(5000)
+    const sent = (await pc.evaluate(() => window.gavetaQuadros)) - idle
+    assert.ok(sent > 0 && sent <= 15, "quadros em 5 s sem leitor: " + sent)
+    console.log("ok - sem programa lendo, o app desacelera")
+
+    page = await meet()
+    await colors("abriu de novo: a imagem volta", sides, ["vermelho", "azul"])
+    await cam.close()
+    await colors("celular saiu: a câmera virtual fica preta", sides, ["preto", "preto"])
   }
 } finally {
   await Promise.all(browsers.map((b) => b.close()))

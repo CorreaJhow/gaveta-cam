@@ -9,12 +9,13 @@ static class Program
     [STAThread]
     static void Main(string[] args)
     {
-        // duas instâncias escreveriam na mesma câmera
+        // duas instâncias escreveriam na mesma câmera: a segunda só chama a primeira pra frente
         using var single = new Mutex(true, "GavetaCamApp", out var first);
-        if (!first) return;
+        using var show = new EventWaitHandle(false, EventResetMode.AutoReset, "GavetaCamMostrar");
+        if (!first) { show.Set(); return; }
         ApplicationConfiguration.Initialize();
         if (args.Contains("--teste")) TestPattern();
-        else Application.Run(new MainForm());
+        else Application.Run(new MainForm(show));
     }
 
     // Quadros de teste sem celular: topo vermelho, base azul, quadrado verde à esquerda e uma barra andando
@@ -52,7 +53,7 @@ sealed class MainForm : Form
     readonly VirtualCamera camera = new();
     CoreWebView2SharedBuffer? buffer;
 
-    public MainForm()
+    public MainForm(EventWaitHandle show)
     {
         Text = "Gaveta Cam";
         Icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!);
@@ -67,7 +68,17 @@ sealed class MainForm : Form
                 Close();
             }
         };
-        FormClosed += (_, _) => camera.Dispose();
+        RegisteredWaitHandle? wait = null;
+        Shown += (_, _) => wait = ThreadPool.RegisterWaitForSingleObject(show, (_, _) => BeginInvoke(() =>
+        {
+            if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+            Activate();
+        }), null, Timeout.Infinite, false);
+        FormClosed += (_, _) =>
+        {
+            wait?.Unregister(null);
+            camera.Dispose();
+        };
     }
 
     async Task Start()
@@ -100,13 +111,21 @@ sealed class MainForm : Form
         };
 
         // só a página do Gaveta Cam recebe a memória; qualquer outro link abre no navegador
+        ulong blocked = 0;
         core.NavigationStarting += (_, e) =>
         {
-            if (!SameSite(e.Uri)) { e.Cancel = true; OpenInBrowser(e.Uri); }
+            if (!SameSite(e.Uri)) { blocked = e.NavigationId; e.Cancel = true; OpenInBrowser(e.Uri); }
         };
         core.NewWindowRequested += (_, e) => { e.Handled = true; OpenInBrowser(e.Uri); };
-        core.NavigationCompleted += (_, e) =>
+        core.NavigationCompleted += async (_, e) =>
         {
+            if (!e.IsSuccess && e.NavigationId != blocked)
+            {
+                // sem internet na hora de abrir: tenta de novo sozinho
+                await Task.Delay(5000);
+                if (!IsDisposed) core.Navigate(Page.AbsoluteUri);
+                return;
+            }
             if (!e.IsSuccess || !SameSite(core.Source)) return;
             buffer?.Dispose();
             buffer = environment.CreateSharedBuffer(VirtualCamera.MaxBytes);
@@ -116,9 +135,19 @@ sealed class MainForm : Form
         {
             if (!SameSite(e.Source) || buffer == null) return;
             var size = e.TryGetWebMessageAsString()?.Split('x');
-            if (size is [var w, var h] && int.TryParse(w, out var width) && int.TryParse(h, out var height))
-                camera.Send(buffer.Buffer, width, height);
-            core.PostWebMessageAsString("ok");
+            var reading = false;
+            // a página espera a resposta pra mandar o próximo: uma falha aqui não pode calar o app
+            try
+            {
+                if (size is [var w, var h] && int.TryParse(w, out var width) && int.TryParse(h, out var height))
+                    reading = camera.Send(buffer.Buffer, width, height);
+            }
+            catch (Exception error) { System.Diagnostics.Debug.WriteLine(error); }
+            core.PostWebMessageAsString(reading ? "ok" : "parada");
+        };
+        core.ProcessFailed += (_, e) =>
+        {
+            if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) core.Reload();
         };
         core.Navigate(Page.AbsoluteUri);
     }

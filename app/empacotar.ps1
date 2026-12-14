@@ -14,6 +14,7 @@ if ((Get-FileHash $dll).Hash -ne '72812F5363D8ECB45632253F8C8C888844B1B62E27616F
 
 $iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw 'Inno Setup 6 nao encontrado.' }
-& $iscc /Qp "$PSScriptRoot\instalador.iss"
+$versao = ([xml](Get-Content "$PSScriptRoot\GavetaCam.csproj")).Project.PropertyGroup.Version
+& $iscc /Qp "/DVersao=$versao" "$PSScriptRoot\instalador.iss"
 if ($LASTEXITCODE -ne 0) { throw 'O Inno Setup falhou.' }
 Get-Item "$dist\GavetaCam-Setup.exe" | Select-Object FullName, Length

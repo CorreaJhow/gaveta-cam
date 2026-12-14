@@ -6,9 +6,18 @@
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false })
   let shared // memória dividida com o C#
   let busy = false
+  let idle = false // nenhum programa lendo a câmera
+  let sentAt = 0
+  let size = '' // tamanho do último quadro enviado
 
   chrome.webview.addEventListener('sharedbufferreceived', (e) => (shared = new Uint8Array(e.getBuffer())))
-  chrome.webview.addEventListener('message', () => (busy = false)) // o app já copiou o quadro
+  // o app já copiou o quadro e diz se tem alguém lendo
+  chrome.webview.addEventListener('message', (e) => {
+    busy = false
+    idle = e.data === 'parada'
+  })
+  // driver de vídeo reiniciou: recomeça a página em vez de ficar com a câmera parada
+  canvas.addEventListener('webglcontextlost', () => location.reload())
 
   const compile = (fragment) => {
     const program = gl.createProgram()
@@ -133,11 +142,26 @@
     gl.bindTexture(gl.TEXTURE_2D, source)
   }
 
+  const send = () => {
+    sentAt = performance.now()
+    busy = true
+    chrome.webview.postMessage(size)
+  }
+
   setInterval(() => {
     const video = document.querySelector('video')
     const blur = video?.dataset.blur === '1'
     if (!blur) canvas.remove()
-    if (!shared || busy || !video?.videoWidth || video.readyState < 2) return
+    // sem leitor, 2 quadros por segundo bastam pra ele receber o primeiro a tempo;
+    // com desfoque o quadro também é a prévia da tela, então segue em ritmo cheio
+    if (!shared || busy || (idle && !blur && performance.now() - sentAt < 500)) return
+    if (!video?.srcObject) {
+      // o celular saiu: manda preto em vez de deixar a câmera sem sinal
+      if (!size) return
+      shared.fill(0)
+      return send()
+    }
+    if (!video.videoWidth || video.readyState < 2) return
     // os ajustes são os mesmos que o site aplica no vídeo
     const view = JSON.parse(video.dataset.view || '{}')
     const rot = ((view.rot ?? 0) * Math.PI) / 180
@@ -174,7 +198,7 @@
     if (blur && canvas.parentNode !== video.parentNode) video.after(canvas)
 
     window.gavetaQuadros = (window.gavetaQuadros ?? 0) + 1 // o teste mede o ritmo por aqui
-    busy = true
-    chrome.webview.postMessage(`${W}x${H}`)
+    size = `${W}x${H}`
+    send()
   }, 1000 / 30)
 })()

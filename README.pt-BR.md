@@ -58,6 +58,8 @@ A câmera usa o filtro DirectShow do [UnityCapture](https://github.com/schelling
 - **720p ou 1080p**, com a resolução e os fps na tela do PC.
 - **Controle pelo PC:** trocar câmera frontal/traseira, girar, espelhar, zoom, enquadramento, brilho e contraste. A escolha vale em todos os visores e persiste ao recarregar.
 - **Microfone opcional**, desligado por padrão e ligado só pelo celular. No PC você escolhe a saída.
+- **Pausar** pelo PC ou pelo celular: imagem preta e microfone mudo, sem derrubar a conexão.
+- **Tela escura** no celular: segue transmitindo com a tela preta.
 - Reconecta sozinho depois de quedas e recarregamentos.
 - Mantém a tela do celular acesa onde o navegador suporta Wake Lock, e avisa onde não suporta.
 - Esconde o QR code e os links quando o vídeo chega, para não vazarem ao compartilhar a tela. **Gerar novo link** invalida o anterior.
@@ -80,7 +82,7 @@ celular (dono do ID aleatório) ──vídeo WebRTC──▶ página do PC
 
 ## Privacidade e segurança
 
-- **Quem tiver o link (QR, link da câmera ou do OBS) vê a sua câmera** enquanto a página do celular estiver aberta, e também pode mexer na imagem, trocar a câmera e revogar. Não há senha.
+- **Quem tiver o link (QR, link da câmera ou do OBS) vê a sua câmera** enquanto a página do celular estiver aberta, e também pode mexer na imagem, trocar a câmera, pausar ou retomar e revogar. Não há senha.
 - O microfone nunca é ligado de longe: só o botão no celular liga, e ele volta desligado ao recarregar.
 - O desfoque roda no seu PC; nenhuma imagem é enviada para fora por causa dele.
 - **Nunca toque em "Ligar câmera" num link que outra pessoa mandou.** A câmera só liga depois desse toque; recarregar a aba reconecta, abrir o link de novo pede o toque outra vez.

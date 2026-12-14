@@ -9,3 +9,4 @@ Uma branch e um PR para `main` por feature, na ordem abaixo. A próxima só come
 | 3 | Controles pelo PC | `feat/controles` | [spec](2026-12-08-controles/SPEC.md) |
 | 4 | Áudio | `feat/audio` | [spec](2026-12-08-audio/SPEC.md) |
 | 5 | Fundo desfocado | `feat/desfoque` | [spec](2026-12-08-desfoque/SPEC.md) |
+| 6 | Pausar e tela escura | `fix/revisao-geral` | [spec](2026-12-12-pausar-tela-escura/SPEC.md) |
