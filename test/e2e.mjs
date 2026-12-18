@@ -98,7 +98,7 @@ try {
 
   // girar pelo PC, espelhar pelo celular: vale nos três e sobrevive a reload
   const transformed = (page) =>
-    page.waitForFunction(() => document.querySelector('video').style.transform.endsWith('scaleX(-1) rotate(90deg)'), null, { timeout: 40000 })
+    page.waitForFunction(() => document.querySelector('video')?.style.transform.endsWith('scaleX(-1) rotate(90deg)'), null, { timeout: 40000 })
   await pc.locator('#rotate').click()
   await cam.locator('#mirror').click()
   for (const page of [pc, cam, obs]) await transformed(page)

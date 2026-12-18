@@ -2,16 +2,18 @@ import './style.css'
 import { analytics } from './analytics.js'
 import { REPO, external, help, obsGuide } from './help.js'
 import { otherLanguage, switchLanguage, t } from './i18n.js'
-import { phone } from './phone.js'
 import { landing } from './landing.js'
 import { theme, themeButton } from './theme.js'
-import { watch } from './viewer.js'
 import { VIEW_BOX, VIEW_VIDEO } from './view.js'
 import qrcode from 'qrcode-generator'
 
 const app = document.getElementById('app')
 // ID vai no fragmento (#), que o navegador não envia ao servidor do site
 const [mode, hashId] = location.hash.slice(1).split('=')
+// o PeerJS testa o WebRTC ao carregar e trava a página inicial: só entra no celular, no OBS e no /app
+const usesPeer = ['cam', 'obs'].includes(mode) || location.pathname.replace(/\/$/, '') === '/app'
+const { phone } = usesPeer ? await import('./phone.js') : {}
+const { watch } = usesPeer ? await import('./viewer.js') : {}
 // só recarrega pra entrar ou sair de câmera/OBS: as âncoras da página inicial não recarregam
 addEventListener('hashchange', () => (['cam', 'obs'].includes(mode) || /^#(cam|obs)=/.test(location.hash)) && location.reload())
 
