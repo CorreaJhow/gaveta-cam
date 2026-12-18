@@ -188,7 +188,7 @@ export function landing(app) {
     <footer class="border-t border-line">
       <div class="${wrap} flex flex-wrap items-center justify-between gap-4 py-8 text-[15px] text-muted">
         <span class="flex items-center gap-2"><img src="/favicon.png" alt="" width="20" height="20" class="size-5 rounded">gaveta-cam · <a class="link" href="${REPO}/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT</a> © Jhonatas Correa</span>
-        <span class="flex flex-wrap items-center gap-5">${coffee('flex items-center gap-1.5 text-fg hover:text-accent')}${external(REPO, 'GitHub', 'hover:text-fg')}</span>
+        <span class="flex flex-wrap items-center gap-5">${coffee('flex items-center gap-1.5 text-fg hover:text-accent')}${external('https://www.linkedin.com/in/jhonatas-r-correa', 'LinkedIn', 'hover:text-fg')}${external('https://www.instagram.com/jhow_correa', 'Instagram', 'hover:text-fg')}${external(REPO, 'GitHub', 'hover:text-fg')}</span>
       </div>
     </footer>
   </div>`
